@@ -6,6 +6,10 @@ import { siteUrl } from "@/config/site";
 import { getProfile } from "@/lib/getProfile";
 import { DEFAULT_PROFILE } from "@/types/profile";
 
+// Supabase 数据库位于新加坡（AWS ap-southeast-1）。
+// 让 Vercel 函数尽量与数据库同区域，避免美东 ↔ 新加坡跨洋查询。
+export const preferredRegion = "sin1";
+
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],

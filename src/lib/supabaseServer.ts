@@ -2,6 +2,19 @@ import { createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 
+// Supabase 项目在新加坡，Vercel 函数如果跑在美东，单次查询可能跨洋挂起十几秒。
+// 给所有服务端 Supabase 请求加硬超时，失败时走页面自己的降级逻辑，避免整页卡死。
+const SUPABASE_FETCH_TIMEOUT_MS = 8_000;
+
+const fetchWithTimeout: typeof fetch = (input, init) => {
+  const timeoutSignal = AbortSignal.timeout(SUPABASE_FETCH_TIMEOUT_MS);
+  const signal = init?.signal
+    ? AbortSignal.any([init.signal, timeoutSignal])
+    : timeoutSignal;
+
+  return fetch(input, { ...init, signal });
+};
+
 export async function createServerSupabase() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -14,6 +27,7 @@ export async function createServerSupabase() {
 
   return createServerClient(supabaseUrl, supabaseKey, {
     cookieEncoding: 'base64url',
+    global: { fetch: fetchWithTimeout },
     cookies: {
       getAll() {
         return cookieStore.getAll().map(cookie => ({
@@ -57,5 +71,6 @@ export function createServerSupabaseAdmin() {
       autoRefreshToken: false,
       persistSession: false,
     },
+    global: { fetch: fetchWithTimeout },
   });
 }

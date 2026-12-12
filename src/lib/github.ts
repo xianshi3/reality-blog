@@ -32,7 +32,9 @@ interface CommitItem {
 }
 
 const GITHUB_API = "https://api.github.com";
-const FETCH_TIMEOUT_MS = 10_000;
+// 首页的更新日志/项目卡片属于锦上添花，GitHub 慢时应在 3 秒内放弃，
+// 而不是让页面流式响应挂到 10 秒。
+const FETCH_TIMEOUT_MS = 3_000;
 
 /**
  * 统一的 GitHub API 请求：带认证、超时与 ISR 缓存。

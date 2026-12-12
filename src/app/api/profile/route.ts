@@ -8,6 +8,9 @@ import {
   type Profile,
 } from '@/types/profile';
 
+// 与 Supabase（新加坡）保持同区域，降低 /api/profile 的查询延迟
+export const preferredRegion = 'sin1';
+
 const THEME_VALUES = new Set(['light', 'dark', 'system']);
 const MIGRATION_HINT =
   '数据库缺少站点设置字段，请先在 Supabase 执行 supabase/migrations/20261212000000_profile_settings.sql';
