@@ -12,13 +12,7 @@ function getStoredTheme(): string | null {
   }
 }
 
-function getSystemDark(): boolean {
-  try {
-    return window.matchMedia("(prefers-color-scheme: dark)").matches;
-  } catch {
-    return false;
-  }
-}
+
 
 function applyTheme(dark: boolean) {
   document.documentElement.classList.toggle("dark", dark);
@@ -37,11 +31,13 @@ export default function ThemeToggle() {
       setIsDark(false);
       applyTheme(false);
     } else {
-      const prefersDark = getSystemDark();
-      setIsDark(prefersDark);
-      applyTheme(prefersDark);
+      // 没有本地偏好时，沿用 layout 根据站点默认主题/系统偏好写入的 class，
+      // 避免客户端挂载后把站点默认主题覆盖回系统主题
+      const currentDark = document.documentElement.classList.contains("dark");
+      setIsDark(currentDark);
+      applyTheme(currentDark);
       try {
-        localStorage.setItem(THEME_KEY, prefersDark ? "dark" : "light");
+        localStorage.setItem(THEME_KEY, currentDark ? "dark" : "light");
       } catch {}
     }
     setMounted(true);

@@ -20,7 +20,8 @@ CREATE TABLE IF NOT EXISTS public.articles (
 
 ALTER TABLE public.articles ENABLE ROW LEVEL SECURITY;
 
--- 前台匿名可读
+-- 前台匿名可读（先删除再创建，保证 schema.sql 可重复执行）
+DROP POLICY IF EXISTS "articles_select_public" ON public.articles;
 CREATE POLICY "articles_select_public" ON public.articles
   FOR SELECT USING (true);
 
@@ -40,12 +41,39 @@ CREATE TABLE IF NOT EXISTS public.profile (
   parallax_image_url text NOT NULL DEFAULT '/parallax-bg.png',
   parallax_title text NOT NULL DEFAULT 'Reality Blog',
   parallax_subtitle text NOT NULL DEFAULT '探索技术与世界的边界',
+  -- 站点设置
+  site_title text NOT NULL DEFAULT 'Reality Blog',
+  site_description text NOT NULL DEFAULT 'Reality 的个人技术博客：探索技术与世界的边界',
+  site_keywords text NOT NULL DEFAULT 'blog,技术博客,Reality,Next.js,前端,后端,全栈',
+  site_logo text NOT NULL DEFAULT '/icon.svg',
+  site_favicon text NOT NULL DEFAULT '/icon.svg',
+  -- 外观设置
+  theme_mode text NOT NULL DEFAULT 'system',
+  articles_per_page integer NOT NULL DEFAULT 6,
+  show_author_card boolean NOT NULL DEFAULT true,
+  show_toc boolean NOT NULL DEFAULT true,
+  -- 社交链接
+  zhihu_url text NOT NULL DEFAULT '',
+  juejin_url text NOT NULL DEFAULT '',
+  bilibili_url text NOT NULL DEFAULT '',
+  email text NOT NULL DEFAULT '',
+  -- 功能开关
+  enable_ai_chat boolean NOT NULL DEFAULT true,
+  enable_github_projects boolean NOT NULL DEFAULT true,
+  enable_article_likes boolean NOT NULL DEFAULT true,
+  enable_ai_summary boolean NOT NULL DEFAULT true,
+  -- SEO / 统计
+  og_image text NOT NULL DEFAULT '/opengraph-image.png',
+  twitter_handle text NOT NULL DEFAULT '@xianshi_3',
+  google_analytics_id text NOT NULL DEFAULT '',
+  baidu_analytics_id text NOT NULL DEFAULT '',
   updated_at timestamp with time zone DEFAULT now(),
   CONSTRAINT profile_pkey PRIMARY KEY (id)
 );
 
 ALTER TABLE public.profile ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "profile_select_public" ON public.profile;
 CREATE POLICY "profile_select_public" ON public.profile
   FOR SELECT USING (true);
 
@@ -152,3 +180,37 @@ DROP POLICY IF EXISTS "profile_update_auth" ON public.profile;
 
 -- 如果 articles 表已存在但缺少 AI 摘要字段，执行下方 SQL：
 ALTER TABLE public.articles ADD COLUMN IF NOT EXISTS ai_summary text;
+
+-- ==================== 后台设置扩展字段（已有数据库升级） ====================
+-- 与 supabase/migrations/20261212000000_profile_settings.sql 保持一致。
+-- 全部使用 IF NOT EXISTS + DEFAULT，可重复执行，已有数据自动填充默认值。
+ALTER TABLE public.profile
+  ADD COLUMN IF NOT EXISTS site_title text NOT NULL DEFAULT 'Reality Blog',
+  ADD COLUMN IF NOT EXISTS site_description text NOT NULL DEFAULT 'Reality 的个人技术博客：探索技术与世界的边界',
+  ADD COLUMN IF NOT EXISTS site_keywords text NOT NULL DEFAULT 'blog,技术博客,Reality,Next.js,前端,后端,全栈',
+  ADD COLUMN IF NOT EXISTS site_logo text NOT NULL DEFAULT '/icon.svg',
+  ADD COLUMN IF NOT EXISTS site_favicon text NOT NULL DEFAULT '/icon.svg',
+  ADD COLUMN IF NOT EXISTS theme_mode text NOT NULL DEFAULT 'system',
+  ADD COLUMN IF NOT EXISTS articles_per_page integer NOT NULL DEFAULT 6,
+  ADD COLUMN IF NOT EXISTS show_author_card boolean NOT NULL DEFAULT true,
+  ADD COLUMN IF NOT EXISTS show_toc boolean NOT NULL DEFAULT true,
+  ADD COLUMN IF NOT EXISTS zhihu_url text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS juejin_url text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS bilibili_url text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS email text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS enable_ai_chat boolean NOT NULL DEFAULT true,
+  ADD COLUMN IF NOT EXISTS enable_github_projects boolean NOT NULL DEFAULT true,
+  ADD COLUMN IF NOT EXISTS enable_article_likes boolean NOT NULL DEFAULT true,
+  ADD COLUMN IF NOT EXISTS enable_ai_summary boolean NOT NULL DEFAULT true,
+  ADD COLUMN IF NOT EXISTS og_image text NOT NULL DEFAULT '/opengraph-image.png',
+  ADD COLUMN IF NOT EXISTS twitter_handle text NOT NULL DEFAULT '@xianshi_3',
+  ADD COLUMN IF NOT EXISTS google_analytics_id text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS baidu_analytics_id text NOT NULL DEFAULT '';
+
+-- 修正历史空值（若旧列曾以 nullable 方式添加）
+UPDATE public.profile SET
+  site_title = COALESCE(NULLIF(site_title, ''), 'Reality Blog'),
+  site_description = COALESCE(NULLIF(site_description, ''), 'Reality 的个人技术博客：探索技术与世界的边界'),
+  articles_per_page = LEAST(50, GREATEST(1, COALESCE(articles_per_page, 6))),
+  theme_mode = CASE WHEN theme_mode IN ('light', 'dark', 'system') THEN theme_mode ELSE 'system' END
+WHERE id = 1;

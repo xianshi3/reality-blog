@@ -1,17 +1,38 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabase, createServerSupabaseAdmin, requireUser } from '@/lib/supabaseServer';
+import {
+  DEFAULT_PROFILE,
+  PROFILE_WRITABLE_FIELDS,
+  mergeProfile,
+  normalizePageSize,
+  type Profile,
+} from '@/types/profile';
 
-const DEFAULT_PROFILE = {
-  id: 1,
-  name: 'Reality',
-  title: 'Full Stack Developer',
-  avatar_url: '/avatar.png',
-  github_url: 'https://github.com/xianshi3',
-  twitter_url: 'https://x.com/xianshi_3',
-  parallax_image_url: '/parallax-bg.png',
-  parallax_title: 'Reality Blog',
-  parallax_subtitle: '探索技术与世界的边界',
-};
+const THEME_VALUES = new Set(['light', 'dark', 'system']);
+const MIGRATION_HINT =
+  '数据库缺少站点设置字段，请先在 Supabase 执行 supabase/migrations/20261212000000_profile_settings.sql';
+
+/** 只接收白名单字段，并按类型做最小校验，避免任意列写入 */
+function sanitizeUpdate(body: Record<string, unknown>): Partial<Profile> {
+  const update: Record<string, unknown> = {};
+
+  for (const field of PROFILE_WRITABLE_FIELDS) {
+    if (!(field in body)) continue;
+    const value = body[field];
+
+    if (field === 'articles_per_page') {
+      update[field] = normalizePageSize(value);
+    } else if (field === 'theme_mode') {
+      update[field] = THEME_VALUES.has(String(value)) ? String(value) : 'system';
+    } else if (typeof DEFAULT_PROFILE[field] === 'boolean') {
+      update[field] = Boolean(value);
+    } else {
+      update[field] = typeof value === 'string' ? value : String(value ?? '');
+    }
+  }
+
+  return update as Partial<Profile>;
+}
 
 export async function GET() {
   try {
@@ -27,11 +48,7 @@ export async function GET() {
     }
     if (error) throw error;
 
-    if (!data) {
-      return NextResponse.json(DEFAULT_PROFILE);
-    }
-
-    return NextResponse.json(data);
+    return NextResponse.json(mergeProfile(data as Partial<Profile> | null));
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
@@ -44,7 +61,10 @@ export async function PUT(req: Request) {
   try {
     const supabase = createServerSupabaseAdmin();
     const body = await req.json();
-    const { id, updated_at, ...updateData } = body;
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json({ error: '请求体格式不正确' }, { status: 400 });
+    }
+    const updateData = sanitizeUpdate(body);
 
     const { data, error } = await supabase
       .from('profile')
@@ -52,8 +72,15 @@ export async function PUT(req: Request) {
       .select()
       .single();
 
-    if (error) throw error;
-    return NextResponse.json(data);
+    if (error) {
+      // PostgREST 找不到列时给出可操作的提示，而不是只抛原始错误
+      if (error.code === 'PGRST204' || /column .* does not exist/i.test(error.message ?? '')) {
+        return NextResponse.json({ error: MIGRATION_HINT }, { status: 409 });
+      }
+      throw error;
+    }
+
+    return NextResponse.json(mergeProfile(data as Partial<Profile>));
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }

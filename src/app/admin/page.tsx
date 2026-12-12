@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createServerSupabase } from "@/lib/supabaseServer";
 import ArticleItem from "@/components/article/ArticleItem";
-import { FaPenToSquare, FaImages, FaNewspaper, FaFileLines, FaRocket, FaTag } from "react-icons/fa6";
+import { FaPenToSquare, FaImages, FaNewspaper, FaFileLines, FaRocket, FaTag, FaGear } from "react-icons/fa6";
 
 function getGreeting(): string {
   const hour = new Date().getHours();
@@ -110,6 +110,9 @@ export default async function AdminPage() {
         </Link>
         <Link href="/admin/images" className="admin-btn admin-btn-secondary">
           <FaImages /> 管理图片
+        </Link>
+        <Link href="/admin/settings" className="admin-btn admin-btn-secondary">
+          <FaGear /> 站点设置
         </Link>
       </div>
 

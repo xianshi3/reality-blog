@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { getOptimizedImageSrc } from "@/lib/imageUrl";
 
 interface ParallaxSectionProps {
   backgroundImage: string;
@@ -21,6 +22,14 @@ export default function ParallaxSection({
   const [isVisible, setIsVisible] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const [mouseOffset, setMouseOffset] = useState({ x: 0, y: 0 });
+  // 首屏大图常见 2–3MB，经 Next 图片优化后按 1920 宽输出 WebP
+  const [backgroundSrc, setBackgroundSrc] = useState(() =>
+    getOptimizedImageSrc(backgroundImage, 1920)
+  );
+
+  useEffect(() => {
+    setBackgroundSrc(getOptimizedImageSrc(backgroundImage, 1920));
+  }, [backgroundImage]);
 
   // 判断是否为移动端
   useEffect(() => {
@@ -129,19 +138,33 @@ export default function ParallaxSection({
     >
       {/* 现代简约背景 - 添加鼠标交互效果 */}
       <div
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat will-change-transform"
+        className="absolute inset-0 will-change-transform"
         style={{
-          backgroundImage: `url(${backgroundImage})`,
-          transform: isMobile 
-            ? `translateY(${parallaxOffset}px)` 
+          transform: isMobile
+            ? `translateY(${parallaxOffset}px)`
             : `translateY(${parallaxOffset}px) 
                translateX(${mouseMoveX}px) 
                translateY(${mouseMoveY}px) 
                scale(${mouseScale})`,
           transition: "transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
-          filter: "none",
         }}
-      />
+      >
+        <img
+          src={backgroundSrc}
+          alt=""
+          aria-hidden
+          className="h-full w-full object-cover object-center"
+          loading="eager"
+          decoding="async"
+          fetchPriority="high"
+          onError={() => {
+            // 优化接口失败时回退原图
+            if (backgroundSrc !== backgroundImage) {
+              setBackgroundSrc(backgroundImage);
+            }
+          }}
+        />
+      </div>
       
       
       

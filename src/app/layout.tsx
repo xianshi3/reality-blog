@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Space_Grotesk } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 import { siteUrl } from "@/config/site";
+import { getProfile } from "@/lib/getProfile";
+import { DEFAULT_PROFILE } from "@/types/profile";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -22,65 +25,139 @@ const spaceGrotesk = Space_Grotesk({
   weight: ["500", "600", "700"],
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: {
-    default: "Reality Blog",
-    template: "%s | Reality Blog",
-  },
-  description: "Reality 的个人技术博客：探索技术与世界的边界",
-  applicationName: "Reality Blog",
-  keywords: ["blog", "技术博客", "Reality", "Next.js", "前端", "后端", "全栈"],
-  authors: [{ name: "Reality", url: "https://github.com/xianshi3" }],
-  creator: "Reality",
-  manifest: "/manifest.webmanifest",
-  icons: {
-    icon: "/icon.svg",
-  },
-  openGraph: {
-    type: "website",
-    locale: "zh_CN",
-    url: siteUrl,
-    siteName: "Reality Blog",
-    title: "Reality Blog",
-    description: "Reality 的个人技术博客：探索技术与世界的边界",
-    images: [{ url: "/opengraph-image.png", width: 1200, height: 630, alt: "Reality Blog" }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Reality Blog",
-    description: "Reality 的个人技术博客：探索技术与世界的边界",
-    images: ["/opengraph-image.png"],
-  },
-};
+function parseKeywords(raw: string): string[] {
+  return raw
+    .split(/[,，]/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
 
-export default function RootLayout({
+export async function generateMetadata(): Promise<Metadata> {
+  const profile = await getProfile();
+  const siteTitle = profile.site_title.trim() || DEFAULT_PROFILE.site_title;
+  const description =
+    profile.site_description.trim() || DEFAULT_PROFILE.site_description;
+  const ogImage = profile.og_image || DEFAULT_PROFILE.og_image;
+  const favicon = profile.site_favicon || DEFAULT_PROFILE.site_favicon;
+  const twitterHandle = profile.twitter_handle.trim() || undefined;
+
+  return {
+    metadataBase: new URL(siteUrl),
+    title: {
+      default: siteTitle,
+      template: `%s | ${siteTitle}`,
+    },
+    description,
+    applicationName: siteTitle,
+    keywords: parseKeywords(profile.site_keywords),
+    authors: [{ name: profile.name, url: profile.github_url }],
+    creator: profile.name,
+    manifest: "/manifest.webmanifest",
+    icons: {
+      icon: favicon,
+    },
+    openGraph: {
+      type: "website",
+      locale: "zh_CN",
+      url: siteUrl,
+      siteName: siteTitle,
+      title: siteTitle,
+      description,
+      images: [
+        {
+          url: ogImage,
+          width: 1200,
+          height: 630,
+          alt: siteTitle,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: siteTitle,
+      description,
+      site: twitterHandle,
+      creator: twitterHandle,
+      images: [ogImage],
+    },
+  };
+}
+
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const profile = await getProfile();
+
+  // 站点默认主题只在访客没有保存过偏好时生效
+  const defaultTheme =
+    profile.theme_mode === "light" || profile.theme_mode === "dark"
+      ? profile.theme_mode
+      : "";
+
+  // 统计脚本 ID 做白名单校验，避免把任意文本拼进 script src
+  const gaId = /^G-[A-Z0-9]{4,20}$/i.test(profile.google_analytics_id.trim())
+    ? profile.google_analytics_id.trim()
+    : "";
+  const baiduId = /^[a-f0-9]{32}$/i.test(profile.baidu_analytics_id.trim())
+    ? profile.baidu_analytics_id.trim()
+    : "";
+
   return (
-    <html lang="zh" className={`${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable}`} suppressHydrationWarning>
+    <html
+      lang="zh"
+      className={`${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable}`}
+      suppressHydrationWarning
+    >
       <head>
-        <script dangerouslySetInnerHTML={{
-          __html: `
-            (function() {
-              try {
-                var theme = localStorage.getItem('theme');
-                if (theme === 'dark' || theme === 'light') {
-                  document.documentElement.classList.toggle('dark', theme === 'dark');
-                } else {
-                  var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                  document.documentElement.classList.toggle('dark', prefersDark);
-                  localStorage.setItem('theme', prefersDark ? 'dark' : 'light');
-                }
-              } catch(e) {}
-            })();
-          `
-        }} />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function() {
+                try {
+                  var theme = localStorage.getItem('theme');
+                  var siteDefault = ${JSON.stringify(defaultTheme)};
+                  if (theme === 'dark' || theme === 'light') {
+                    document.documentElement.classList.toggle('dark', theme === 'dark');
+                  } else if (siteDefault === 'dark' || siteDefault === 'light') {
+                    document.documentElement.classList.toggle('dark', siteDefault === 'dark');
+                  } else {
+                    var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                    document.documentElement.classList.toggle('dark', prefersDark);
+                    localStorage.setItem('theme', prefersDark ? 'dark' : 'light');
+                  }
+                } catch(e) {}
+              })();
+            `,
+          }}
+        />
       </head>
       <body className="antialiased">
-      {children}
+        {children}
+
+        {gaId && (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
+              strategy="afterInteractive"
+            />
+            <Script id="ga-init" strategy="afterInteractive">
+              {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', '${gaId}');`}
+            </Script>
+          </>
+        )}
+
+        {baiduId && (
+          <Script
+            id="baidu-analytics"
+            src={`https://hm.baidu.com/hm.js?${baiduId}`}
+            strategy="afterInteractive"
+          />
+        )}
       </body>
     </html>
   );

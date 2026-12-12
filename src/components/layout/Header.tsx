@@ -2,6 +2,10 @@ import Navbar from "./Navbar";
 import ParallaxSection from "./ParallaxSection";
 
 interface HeaderProps {
+  /** 导航栏站点标题 */
+  siteTitle?: string;
+  /** 导航栏站点 Logo */
+  siteLogo?: string;
   /** 视差背景图地址 */
   parallaxImage?: string;
   /** 视差主标题 */
@@ -15,6 +19,8 @@ interface HeaderProps {
  * 由「固定导航栏」和「视差大图（Hero）」两部分组成，用于首页顶部展示。
  */
 export default function Header({
+  siteTitle,
+  siteLogo,
   parallaxImage = "/parallax-bg.png",
   parallaxTitle = "Reality Blog",
   parallaxSubtitle = "探索技术与世界的边界",
@@ -22,7 +28,7 @@ export default function Header({
   return (
     <>
       {/* 固定顶部导航栏 */}
-      <Navbar />
+      <Navbar brandTitle={siteTitle} brandLogo={siteLogo} />
 
       {/* 视差大图（Hero）
           导航栏是 fixed 固定在页面顶部，会悬浮遮住最上方的内容，

@@ -51,10 +51,10 @@ export default function TechStackCard({ articles = [] }: TechStackCardProps) {
     const counts: Record<string, number> = {};
 
     for (const article of articles) {
+      // 首页/分类页不再传输 article.content，技术栈改为从标题、摘要和标签识别
       const text = [
         article.title?.toLowerCase() || "",
         article.summary?.toLowerCase() || "",
-        article.content?.toLowerCase() || "",
         ...(Array.isArray(article.tags) ? article.tags : typeof article.tags === "string" ? [article.tags.toLowerCase()] : []),
       ].join(" ");
 

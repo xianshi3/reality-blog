@@ -12,7 +12,15 @@ import {
   FiTerminal,
 } from "react-icons/fi";
 
-export default function Navbar() {
+interface NavbarProps {
+  /** 站点标题（来自后台设置），留空回退默认值 */
+  brandTitle?: string;
+  /** 站点 Logo 图片地址，留空显示默认终端图标 */
+  brandLogo?: string;
+}
+
+export default function Navbar({ brandTitle, brandLogo }: NavbarProps = {}) {
+  const title = brandTitle?.trim() || "Reality Blog";
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -71,11 +79,20 @@ export default function Navbar() {
           href="/"
           className="group flex items-center gap-2.5"
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-black/[0.05] text-gray-900 transition-all duration-300 ease-out group-hover:scale-105 group-hover:bg-black/[0.09] dark:bg-white/[0.08] dark:text-white dark:group-hover:bg-white/[0.14]">
-            <FiTerminal size={18} strokeWidth={2} />
-          </span>
+          {brandLogo ? (
+            <img
+              src={brandLogo}
+              alt=""
+              aria-hidden
+              className="h-9 w-9 shrink-0 rounded-lg object-contain transition-transform duration-300 ease-out group-hover:scale-105"
+            />
+          ) : (
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-black/[0.05] text-gray-900 transition-all duration-300 ease-out group-hover:scale-105 group-hover:bg-black/[0.09] dark:bg-white/[0.08] dark:text-white dark:group-hover:bg-white/[0.14]">
+              <FiTerminal size={18} strokeWidth={2} />
+            </span>
+          )}
           <span className="text-xl font-semibold tracking-tight text-gray-800 dark:text-white [font-family:var(--font-title)] sm:text-2xl">
-            Reality Blog
+            {title}
           </span>
         </Link>
 

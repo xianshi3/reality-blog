@@ -41,6 +41,78 @@
   to { opacity: 1; transform: translateX(0); }
 }
 
+/* ===== Settings Tabs ===== */
+.admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid rgba(229, 231, 235, 0.55);
+}
+
+.dark .admin-tabs {
+  border-bottom-color: rgba(55, 65, 81, 0.55);
+}
+
+.admin-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.5rem;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: #6b7280;
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+}
+
+.admin-tab:hover {
+  color: #374151;
+  background: rgba(243, 244, 246, 0.85);
+}
+
+.dark .admin-tab {
+  color: #9ca3af;
+}
+
+.dark .admin-tab:hover {
+  color: #e5e7eb;
+  background: rgba(31, 41, 55, 0.8);
+}
+
+.admin-tab.active {
+  color: #2563eb;
+  background: rgba(37, 99, 235, 0.1);
+  border-color: rgba(37, 99, 235, 0.18);
+}
+
+.dark .admin-tab.active {
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.16);
+  border-color: rgba(96, 165, 250, 0.2);
+}
+
+.admin-settings-card {
+  max-width: 760px;
+}
+
+.admin-settings-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+  padding-top: 1.1rem;
+  border-top: 1px solid rgba(229, 231, 235, 0.6);
+}
+
+.dark .admin-settings-actions {
+  border-top-color: rgba(55, 65, 81, 0.6);
+}
+
 /* ===== Sidebar Header ===== */
 .admin-sidebar-header {
   display: flex;
@@ -1203,11 +1275,138 @@
   color: #6b7280;
 }
 
+textarea.admin-form-input {
+  resize: vertical;
+  min-height: 5.5rem;
+  line-height: 1.6;
+  font-family: inherit;
+}
+
+select.admin-form-input {
+  cursor: pointer;
+}
+
+.admin-form-hint {
+  font-size: 0.74rem;
+  line-height: 1.5;
+  color: #9ca3af;
+  margin: 0.4rem 0 0;
+}
+
+.dark .admin-form-hint {
+  color: #6b7280;
+}
+
+.admin-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1rem;
+}
+
+@media (max-width: 560px) {
+  .admin-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ===== Toggle rows ===== */
+.admin-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 0.9rem;
+  margin-bottom: 0.6rem;
+  border-radius: 0.55rem;
+  border: 1px solid rgba(229, 231, 235, 0.6);
+  background: rgba(249, 250, 251, 0.5);
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.admin-toggle-row:hover {
+  border-color: rgba(99, 102, 241, 0.28);
+  background: rgba(243, 244, 246, 0.8);
+}
+
+.dark .admin-toggle-row {
+  border-color: rgba(55, 65, 81, 0.55);
+  background: rgba(26, 29, 36, 0.45);
+}
+
+.dark .admin-toggle-row:hover {
+  border-color: rgba(129, 140, 248, 0.28);
+  background: rgba(31, 41, 55, 0.7);
+}
+
+.admin-toggle-row strong {
+  display: block;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.dark .admin-toggle-row strong {
+  color: #e5e7eb;
+}
+
+.admin-toggle-desc {
+  display: block;
+  margin-top: 0.18rem;
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: #9ca3af;
+}
+
+.admin-switch {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex-shrink: 0;
+  cursor: pointer;
+  accent-color: #6366f1;
+}
+
+.admin-inline-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin-top: 0.9rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.5rem;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: #6b7280;
+  background: rgba(239, 246, 255, 0.7);
+  border: 1px solid rgba(191, 219, 254, 0.6);
+}
+
+.admin-inline-note svg {
+  flex-shrink: 0;
+  margin-top: 0.12rem;
+  color: #3b82f6;
+}
+
+.dark .admin-inline-note {
+  color: #9ca3af;
+  background: rgba(30, 58, 138, 0.16);
+  border-color: rgba(30, 64, 175, 0.3);
+}
+
+.dark .admin-inline-note svg {
+  color: #60a5fa;
+}
+
 /* ===== Upload ===== */
 .admin-upload-area {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 1rem;
+}
+
+.admin-upload-area .upload-progress {
+  flex-basis: 100%;
+  margin-top: 0;
 }
 
 .admin-upload-preview {
@@ -1234,6 +1433,26 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.admin-upload-preview-sm {
+  width: 4.5rem;
+  height: 4.5rem;
+}
+
+.admin-upload-preview-xs {
+  width: 3rem;
+  height: 3rem;
+}
+
+.admin-upload-preview-xs img {
+  object-fit: contain;
+  padding: 0.3rem;
+}
+
+.admin-upload-preview-og {
+  width: 10rem;
+  height: 5.25rem;
 }
 
 /* ===== Messages ===== */

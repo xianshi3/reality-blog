@@ -7,6 +7,8 @@ import { TbSparkles } from "react-icons/tb";
 interface ArticleCardFooterProps {
   articleId: string;
   date?: string;
+  /** 后台关闭 AI 摘要时只保留日期与阅读图标 */
+  showAISummary?: boolean;
 }
 
 type Status = "idle" | "loading" | "done" | "error";
@@ -44,7 +46,11 @@ function formatDate(date?: string): string {
  * 文章卡片底部信息栏：日期 + AI 摘要触发 + 阅读图标。
  * AI 摘要结果在服务端与浏览器本地各缓存一份，重复点击零开销。
  */
-export default function ArticleCardFooter({ articleId, date }: ArticleCardFooterProps) {
+export default function ArticleCardFooter({
+  articleId,
+  date,
+  showAISummary = true,
+}: ArticleCardFooterProps) {
   const [status, setStatus] = useState<Status>("idle");
   const [summary, setSummary] = useState("");
   const [error, setError] = useState("");
@@ -99,22 +105,24 @@ export default function ArticleCardFooter({ articleId, date }: ArticleCardFooter
         <span>{formattedDate}</span>
 
         <div className="article-footer-actions">
-          <button
-            type="button"
-            onClick={handleToggle}
-            disabled={status === "loading"}
-            aria-busy={status === "loading"}
-            aria-expanded={status === "done" ? expanded : undefined}
-            aria-label="AI 摘要"
-            className={`ai-trigger${status === "loading" ? " is-loading" : ""}${active ? " is-active" : ""}`}
-          >
-            {status === "loading" ? (
-              <span className="ai-spinner" aria-hidden />
-            ) : (
-              <TbSparkles className="ai-trigger-icon" aria-hidden />
-            )}
-            <span>{status === "loading" ? "生成中" : "AI 摘要"}</span>
-          </button>
+          {showAISummary && (
+            <button
+              type="button"
+              onClick={handleToggle}
+              disabled={status === "loading"}
+              aria-busy={status === "loading"}
+              aria-expanded={status === "done" ? expanded : undefined}
+              aria-label="AI 摘要"
+              className={`ai-trigger${status === "loading" ? " is-loading" : ""}${active ? " is-active" : ""}`}
+            >
+              {status === "loading" ? (
+                <span className="ai-spinner" aria-hidden />
+              ) : (
+                <TbSparkles className="ai-trigger-icon" aria-hidden />
+              )}
+              <span>{status === "loading" ? "生成中" : "AI 摘要"}</span>
+            </button>
+          )}
 
           <FiBookOpen className="article-footer-read" />
         </div>
