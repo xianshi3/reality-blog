@@ -14,9 +14,15 @@ import Footer from "@/components/layout/Footer";
 
 interface Props {
   articles: Article[];
+  brandTitle?: string;
+  brandLogo?: string;
 }
 
-export default function CategoryPageClient({ articles }: Props) {
+export default function CategoryPageClient({
+  articles,
+  brandTitle,
+  brandLogo,
+}: Props) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const categoryFromUrl = searchParams.get("category");
@@ -135,7 +141,7 @@ export default function CategoryPageClient({ articles }: Props) {
 
   return (
     <div className="category-page-container">
-      <Navbar />
+      <Navbar brandTitle={brandTitle} brandLogo={brandLogo} />
 
       <section className="category-hero">
         <h1>分类浏览</h1>
@@ -229,6 +235,7 @@ export default function CategoryPageClient({ articles }: Props) {
                           alt={article.title}
                           className="art-card-image"
                           wrapperClassName="w-full h-full"
+                          optimizeWidth={828}
                         />
                       </div>
                     ) : (
@@ -255,7 +262,7 @@ export default function CategoryPageClient({ articles }: Props) {
         )}
       </main>
 
-      <Footer currentYear={new Date().getFullYear()} />
+      <Footer currentYear={new Date().getFullYear()} siteTitle={brandTitle} />
     </div>
   );
 }

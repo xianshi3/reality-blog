@@ -1,8 +1,15 @@
 type FooterProps = {
   currentYear: number;
+  /** 站点标题（来自后台设置） */
+  siteTitle?: string;
 };
 
-export default function Footer({ currentYear }: FooterProps) {
+export default function Footer({
+  currentYear,
+  siteTitle,
+}: FooterProps) {
+  const brand = siteTitle?.trim() || "Reality Blog";
+
   return (
     <footer className="mt-auto">
       <div className="h-px bg-gradient-to-r from-transparent via-gray-200 dark:via-gray-700/60 to-transparent" />
@@ -20,7 +27,7 @@ export default function Footer({ currentYear }: FooterProps) {
               </svg>
             </span>
             <p className="text-lg font-bold text-gray-400 dark:text-gray-500 tracking-wide">
-              Reality Blog
+              {brand}
             </p>
           </div>
 
@@ -52,7 +59,7 @@ export default function Footer({ currentYear }: FooterProps) {
 
         <div className="mt-8 pt-6 text-center border-t border-gray-100 dark:border-gray-800">
           <p className="text-xs sm:text-sm text-gray-400 dark:text-gray-500">
-            &copy; {currentYear} Reality-Blog
+            &copy; {currentYear} {brand}
             <span className="mx-1.5 text-gray-300 dark:text-gray-600">·</span>
             All rights reserved.
           </p>

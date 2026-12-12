@@ -2,33 +2,70 @@
 
 import { useEffect, useState } from "react";
 import ImageWithLoader from "@/components/common/ImageWithLoader";
-import { FaUser, FaGithub, FaXTwitter } from "react-icons/fa6";
+import {
+  FaUser,
+  FaGithub,
+  FaXTwitter,
+  FaEnvelope,
+} from "react-icons/fa6";
+import { SiZhihu, SiJuejin, SiBilibili } from "react-icons/si";
+import type { Profile } from "@/types/profile";
 
-interface Profile {
-  name: string;
-  title: string;
-  avatar_url: string;
-  github_url: string;
-  twitter_url: string;
+interface SocialLink {
+  href: string;
+  label: string;
+  Icon: React.ComponentType<{ className?: string }>;
+  external: boolean;
 }
 
 /**
  * 个人资料卡片（首页右侧栏）
  * 展示头像、昵称、职位与社交链接，数据来自 /api/profile。
- * 卡片样式与侧栏其它卡片（技术栈 / 搜索 / 标签）保持一致。
+ * 留空的社交链接不会渲染，卡片样式与侧栏其它卡片保持一致。
  */
-export default function ProfileCard({ className }: { className?: string }) {
-  const [profile, setProfile] = useState<Profile | null>(null);
+export default function ProfileCard({
+  className,
+  profile: initialProfile,
+}: {
+  className?: string;
+  profile?: Profile | null;
+}) {
+  const [profile, setProfile] = useState<Profile | null>(initialProfile ?? null);
 
   useEffect(() => {
+    // 服务端已传入资料时不再额外请求 /api/profile
+    if (initialProfile) {
+      setProfile(initialProfile);
+      return;
+    }
+
     fetch("/api/profile")
       .then((res) => res.json())
       .then((data) => {
         if (!data.error) setProfile(data);
+      })
+      .catch(() => {
+        // 资料加载失败时保持占位，不影响页面其余部分
       });
-  }, []);
+  }, [initialProfile]);
 
   const p = profile;
+
+  const socialLinks: SocialLink[] = p
+    ? [
+        { href: p.github_url?.trim() ?? "", label: "GitHub", Icon: FaGithub, external: true },
+        { href: p.twitter_url?.trim() ?? "", label: "X (Twitter)", Icon: FaXTwitter, external: true },
+        { href: p.zhihu_url?.trim() ?? "", label: "知乎", Icon: SiZhihu, external: true },
+        { href: p.juejin_url?.trim() ?? "", label: "掘金", Icon: SiJuejin, external: true },
+        { href: p.bilibili_url?.trim() ?? "", label: "Bilibili", Icon: SiBilibili, external: true },
+        {
+          href: p.email?.trim() ? `mailto:${p.email.trim()}` : "",
+          label: "邮箱",
+          Icon: FaEnvelope,
+          external: false,
+        },
+      ].filter((link) => link.href)
+    : [];
 
   return (
     <div
@@ -48,6 +85,7 @@ export default function ProfileCard({ className }: { className?: string }) {
             alt="头像"
             wrapperClassName="h-24 w-24 rounded-xl"
             className="h-24 w-24 rounded-xl object-cover ring-2 ring-gray-100 transition-transform duration-300 group-hover:scale-[1.03] dark:ring-white/10"
+            optimizeWidth={256}
           />
         ) : (
           <div className="flex h-24 w-24 items-center justify-center rounded-xl bg-gray-100 ring-2 ring-gray-100 transition-transform duration-300 group-hover:scale-[1.03] dark:bg-gray-800 dark:ring-white/10">
@@ -70,38 +108,26 @@ export default function ProfileCard({ className }: { className?: string }) {
       <div className="my-4 h-px w-full bg-gray-200 dark:bg-gray-800" />
 
       {/* 社交链接 */}
-      <div className="flex items-center gap-3">
-        <a
-          href={p?.github_url || "https://github.com/xianshi3"}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="GitHub"
-          title="GitHub"
-          className="
-            flex h-9 w-9 items-center justify-center rounded-lg
-            border border-gray-200 text-gray-600 transition-all duration-300 ease-out
-            hover:-translate-y-0.5 hover:border-gray-900 hover:bg-gray-900 hover:text-white hover:shadow-md
-            dark:border-gray-700 dark:text-gray-300 dark:hover:border-white dark:hover:bg-white dark:hover:text-gray-900
-          "
-        >
-          <FaGithub className="h-4 w-4" />
-        </a>
-
-        <a
-          href={p?.twitter_url || "https://x.com/xianshi_3"}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="X (Twitter)"
-          title="X (Twitter)"
-          className="
-            flex h-9 w-9 items-center justify-center rounded-lg
-            border border-gray-200 text-gray-600 transition-all duration-300 ease-out
-            hover:-translate-y-0.5 hover:border-gray-900 hover:bg-gray-900 hover:text-white hover:shadow-md
-            dark:border-gray-700 dark:text-gray-300 dark:hover:border-white dark:hover:bg-white dark:hover:text-gray-900
-          "
-        >
-          <FaXTwitter className="h-4 w-4" />
-        </a>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        {socialLinks.map(({ href, label, Icon, external }) => (
+          <a
+            key={label}
+            href={href}
+            {...(external
+              ? { target: "_blank", rel: "noopener noreferrer" }
+              : {})}
+            aria-label={label}
+            title={label}
+            className="
+              flex h-8 w-8 items-center justify-center rounded-lg
+              border border-gray-200 text-gray-600 transition-all duration-300 ease-out
+              hover:-translate-y-0.5 hover:border-gray-900 hover:bg-gray-900 hover:text-white hover:shadow-md
+              dark:border-gray-700 dark:text-gray-300 dark:hover:border-white dark:hover:bg-white dark:hover:text-gray-900
+            "
+          >
+            <Icon className="h-3.5 w-3.5" />
+          </a>
+        ))}
       </div>
     </div>
   );

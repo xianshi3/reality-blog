@@ -9,6 +9,8 @@ interface MainContentProps {
   articles: Article[];
   className?: string;
   currentPage?: number;
+  /** 是否显示卡片上的 AI 摘要按钮（后台「功能开关」可关闭） */
+  showAISummary?: boolean;
 }
 
 /**
@@ -21,6 +23,7 @@ export default function MainContent({
   articles,
   className = "",
   currentPage = 1,
+  showAISummary = true,
 }: MainContentProps) {
 
   return (
@@ -50,7 +53,9 @@ export default function MainContent({
                       alt={article.title}
                       className="w-full h-auto object-contain rounded-lg shadow-sm"
                       wrapperClassName="w-full transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
-                      loading="eager"
+                      loading={index < 2 ? "eager" : "lazy"}
+                      priority={index === 0}
+                      optimizeWidth={1200}
                     />
                   </div>
                 )}
@@ -90,7 +95,11 @@ export default function MainContent({
                   )}
 
                   {/* AI 一句话梗概 */}
-                  <ArticleCardFooter articleId={article.id} date={article.date} />
+                  <ArticleCardFooter
+                    articleId={article.id}
+                    date={article.date}
+                    showAISummary={showAISummary}
+                  />
 
                 </div>
               </Link>

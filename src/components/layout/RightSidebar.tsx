@@ -3,10 +3,15 @@ import TechStackCard from "@/components/common/TechStackCard";
 import SearchCard from "@/components/common/SearchCard";
 import TagCard from "@/components/article/TagCard";
 import type { Article } from "@/types/article";
+import type { Profile } from "@/types/profile";
 
 interface RightSidebarProps {
   articles: Article[];
   className?: string;
+  /** 是否显示作者资料卡（后台「外观设置」可关闭） */
+  showAuthorCard?: boolean;
+  /** 服务端读取的站点资料，传给作者卡片避免客户端再次请求 */
+  profile?: Profile;
 }
 
 /**
@@ -16,11 +21,13 @@ interface RightSidebarProps {
 export default function RightSidebar({
   articles,
   className,
+  showAuthorCard = true,
+  profile,
 }: RightSidebarProps) {
   return (
     <aside className={`w-full xl:w-60 2xl:w-64 flex-shrink-0 space-y-6 ${className ?? ""}`}>
 
-      <ProfileCard />
+      {showAuthorCard && <ProfileCard profile={profile} />}
 
       <TechStackCard articles={articles} />
 

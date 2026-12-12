@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Suspense } from 'react';
 import Header from '@/components/layout/Header';
 import MainContent from '@/components/common/MainContent';
 import LeftSidebar from '@/components/layout/LeftSidebar';
@@ -8,15 +9,15 @@ import ErrorDisplay from '@/components/common/ErrorDisplay';
 import AIChat from '@/components/chat/DynamicAIChat';
 import GitHubProjects from '@/components/github/GitHubProjects';
 import { createServerSupabase } from '@/lib/supabaseServer';
+import { getProfile } from '@/lib/getProfile';
 import { parseTags } from '@/lib/parseTags';
+import { normalizePageSize } from '@/types/profile';
 import type { Article } from '@/types/article';
-
-// 每页显示的文章数量
-const PAGE_SIZE = 6;
 
 /**
  * 博客首页组件（SSR）
- * 加载指定页码的文章数据，并渲染完整页面结构
+ * 加载指定页码的文章数据，并渲染完整页面结构。
+ * 每页文章数与各功能区开关来自后台「设置」。
  */
 export default async function Home({
   searchParams,
@@ -25,30 +26,29 @@ export default async function Home({
 }) {
   const sp = await searchParams;
 
+  // 站点设置（React cache 去重，layout 中已读过时不会重复查询）
+  const profile = await getProfile();
+  const pageSize = normalizePageSize(profile.articles_per_page);
+
   // 当前页码，默认为第1页（非法参数一律回退到第1页）
   const rawPage = parseInt(sp.page ?? '1', 10);
   const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
 
   // Supabase 查询文章的起止索引
-  const from = (page - 1) * PAGE_SIZE;
-  const to = from + PAGE_SIZE - 1;
+  const from = (page - 1) * pageSize;
+  const to = from + pageSize - 1;
 
   // 创建服务端 Supabase 客户端
   const supabase = await createServerSupabase();
 
   // 从 Supabase 拉取文章数据（按时间降序）
+  // 只取卡片需要的字段：不要把 content 正文一起查出来并序列化进 RSC/HTML，
+  // 6 篇正文就可能超过 100KB，是首页首屏变慢的主要原因之一。
   const { data: articlesRaw, error, status, count } = await supabase
     .from('articles')
-    .select('*', { count: 'exact' })
+    .select('id,title,date,category,summary,tags,image_url', { count: 'exact' })
     .order('date', { ascending: false })
     .range(from, to);
-
-  // 拉取视差背景数据
-  const { data: profile } = await supabase
-    .from('profile')
-    .select('parallax_image_url, parallax_title, parallax_subtitle')
-    .eq('id', 1)
-    .maybeSingle();
 
   // 错误处理：返回错误组件
   if (error) {
@@ -63,9 +63,9 @@ export default async function Home({
   }));
 
   // 计算总页数
-  let totalPages = Math.ceil((count ?? 0) / PAGE_SIZE);
+  let totalPages = Math.ceil((count ?? 0) / pageSize);
   if (count === null && articles.length > 0) {
-    totalPages = Math.ceil(articles.length / PAGE_SIZE);
+    totalPages = Math.ceil(articles.length / pageSize);
   }
 
   // 渲染完整页面结构
@@ -73,23 +73,37 @@ export default async function Home({
     <div className="home-container">
       {/* 顶部导航栏 */}
       <Header
-        parallaxImage={profile?.parallax_image_url || "/parallax-bg.png"}
-        parallaxTitle={profile?.parallax_title ?? ""}
-        parallaxSubtitle={profile?.parallax_subtitle ?? ""}
+        siteTitle={profile.site_title}
+        siteLogo={profile.site_logo}
+        parallaxImage={profile.parallax_image_url || "/parallax-bg.png"}
+        parallaxTitle={profile.parallax_title ?? ""}
+        parallaxSubtitle={profile.parallax_subtitle ?? ""}
       />
 
       {/* 主体区域：桌面端为「左侧栏 + 文章 + 右侧栏」三栏并排；
           xl 以下通过 order 调整为「文章 → 左侧栏 → 右侧栏」纵向堆叠 */}
       <main className="container-home">
-        <LeftSidebar className="order-2 xl:order-none" />
+        {/* 更新日志依赖 GitHub API，放进 Suspense，避免拖住文章列表首屏 */}
+        <Suspense
+          fallback={
+            <div className="order-2 xl:order-none w-full xl:w-60 2xl:w-64 flex-shrink-0">
+              <div className="h-44 w-full animate-pulse rounded-2xl bg-white/70 dark:bg-[#23272f]" />
+            </div>
+          }
+        >
+          <LeftSidebar className="order-2 xl:order-none" />
+        </Suspense>
         <MainContent
           className="order-1 xl:order-none flex-1 min-w-0"
           articles={articles}
           currentPage={page}
+          showAISummary={profile.enable_ai_summary}
         />
         <RightSidebar
           className="order-3 xl:order-none"
           articles={articles}
+          showAuthorCard={profile.show_author_card}
+          profile={profile}
         />
       </main>
 
@@ -116,13 +130,17 @@ export default async function Home({
       )}
 
       {/* 底部固定 AI 聊天组件 */}
-      <AIChat />
+      {profile.enable_ai_chat && <AIChat />}
 
-      {/* GitHub 开源项目展示 */}
-      <GitHubProjects />
+      {/* GitHub 开源项目展示（独立流式渲染，不阻塞主体内容） */}
+      {profile.enable_github_projects && (
+        <Suspense fallback={null}>
+          <GitHubProjects />
+        </Suspense>
+      )}
 
       {/* 页面底部 Footer */}
-      <Footer currentYear={new Date().getFullYear()} />
+      <Footer currentYear={new Date().getFullYear()} siteTitle={profile.site_title} />
     </div>
   );
 }

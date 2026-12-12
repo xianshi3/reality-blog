@@ -1,12 +1,17 @@
 import type { Article } from "@/types/article";
 import CategoryPageClient from "./CategoryPageClient";
 import { createServerSupabase } from "@/lib/supabaseServer";
+import { getProfile } from "@/lib/getProfile";
 import { parseTags } from "@/lib/parseTags";
 
 export default async function CategoryPage() {
   const supabase = await createServerSupabase();
+  const profile = await getProfile();
 
-  const { data, error } = await supabase.from("articles").select("*");
+  // 分类页只需要卡片字段，不查询/传输完整正文
+  const { data, error } = await supabase
+    .from("articles")
+    .select("id,title,date,category,summary,tags,image_url");
 
   if (error || !data) {
     return (
@@ -18,8 +23,15 @@ export default async function CategoryPage() {
 
   const articles: Article[] = data.map((item) => ({
     ...item,
+    link: `/article/${item.id}`,
     tags: parseTags(item.tags),
   }));
 
-  return <CategoryPageClient articles={articles} />;
+  return (
+    <CategoryPageClient
+      articles={articles}
+      brandTitle={profile.site_title}
+      brandLogo={profile.site_logo}
+    />
+  );
 }

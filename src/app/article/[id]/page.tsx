@@ -25,6 +25,7 @@ import ReturnHome from '@/components/common/ReturnHome';
 import MobileArticleNav from '@/components/common/MobileArticleNav';
 import TagList from '@/components/article/TagList';
 import AIChat from '@/components/chat/AIChat';
+import { getProfile } from '@/lib/getProfile';
 import { Suspense } from 'react';
 
 export default async function ArticlePage({ params }: { params: Promise<{ id: string }> }) {
@@ -33,6 +34,9 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
 
   // 创建 Supabase 实例
   const supabase = await createServerSupabase();
+
+  // 站点设置（功能开关、目录显示等）
+  const profile = await getProfile();
 
   // 从数据库获取单篇文章
   const { data, error } = await supabase.from('articles').select('*').eq('id', id).single();
@@ -94,25 +98,33 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
 
             <ArticleContent content={article.content ?? ''} />
 
-            <div className="tag-like-container">
-              <TagList tags={article.tags ?? []} />
-              <LikeButton articleId={article.id} initialLikes={article.likes ?? 0} />
-            </div>
+            {((article.tags?.length ?? 0) > 0 || profile.enable_article_likes) && (
+              <div className="tag-like-container">
+                <TagList tags={article.tags ?? []} />
+                {profile.enable_article_likes && (
+                  <LikeButton articleId={article.id} initialLikes={article.likes ?? 0} />
+                )}
+              </div>
+            )}
           </article>
         </main>
 
-        <aside className="article-toc">
-          <ArticleToc />
-        </aside>
+        {profile.show_toc && (
+          <aside className="article-toc">
+            <ArticleToc />
+          </aside>
+        )}
       </div>
 
       {/* 页脚 */}
-      <Footer currentYear={currentYear} />
+      <Footer currentYear={currentYear} siteTitle={profile.site_title} />
     </div>
 
-    <Suspense fallback={null}>
-      <AIChat />
-    </Suspense>
+    {profile.enable_ai_chat && (
+      <Suspense fallback={null}>
+        <AIChat />
+      </Suspense>
+    )}
 
     </>
   );
