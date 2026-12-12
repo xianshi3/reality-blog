@@ -111,12 +111,13 @@ export default async function Home({
       {totalPages > 1 && (
         <nav aria-label="分页导航" className="pagination" style={{ marginTop: 0, marginBottom: '3rem' }}>
           {page > 1 && (
-            <Link href={`/?page=${page - 1}`}>上一页</Link>
+            <Link href={`/?page=${page - 1}`} prefetch={false}>上一页</Link>
           )}
           {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
             <Link
               key={p}
               href={`/?page=${p}`}
+              prefetch={false}
               className={p === page ? "active" : ""}
               aria-current={p === page ? "page" : undefined}
             >
@@ -124,7 +125,7 @@ export default async function Home({
             </Link>
           ))}
           {page < totalPages && (
-            <Link href={`/?page=${page + 1}`}>下一页</Link>
+            <Link href={`/?page=${page + 1}`} prefetch={false}>下一页</Link>
           )}
         </nav>
       )}

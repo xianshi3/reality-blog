@@ -226,6 +226,7 @@ export default function CategoryPageClient({
                   <Link
                     key={article.id}
                     href={`/article/${article.id}`}
+                    prefetch={false}
                     className="art-card"
                   >
                     {article.image_url ? (

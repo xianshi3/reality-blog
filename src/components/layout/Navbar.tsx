@@ -77,6 +77,7 @@ export default function Navbar({ brandTitle, brandLogo }: NavbarProps = {}) {
         {/* Logo */}
         <Link
           href="/"
+          prefetch={false}
           className="group flex items-center gap-2.5"
         >
           {brandLogo ? (
@@ -105,6 +106,7 @@ export default function Navbar({ brandTitle, brandLogo }: NavbarProps = {}) {
               <li key={href}>
                 <Link
                   href={href}
+                  prefetch={false}
                   className="
                     group relative flex items-center gap-2
                     text-sm sm:text-base font-medium
@@ -175,6 +177,7 @@ export default function Navbar({ brandTitle, brandLogo }: NavbarProps = {}) {
             <Link
               key={href}
               href={href}
+              prefetch={false}
               onClick={() => setIsMenuOpen(false)}
               className="
                 flex items-center gap-3

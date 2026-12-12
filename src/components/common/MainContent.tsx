@@ -41,6 +41,7 @@ export default function MainContent({
             <div key={article.link} className="break-inside-avoid mb-6">
               <Link
                 href={article.link}
+                prefetch={false}
                 className="article-item group flex flex-col w-full overflow-hidden"
                 style={{ animationDelay: `${Math.min(index, 8) * 55}ms` }}
               >
