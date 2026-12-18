@@ -262,10 +262,10 @@ export default function ParallaxSection({
         />
       </div>
 
-      {/* 渐变遮罩 - 与背景同步移动 */}
+      {/* 渐变遮罩 - 与背景同步移动（低浓度，保留背景细节） */}
       <div ref={shadeRef} className="absolute inset-0 will-change-transform">
-        <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/50" />
-        <div className="absolute inset-0 bg-gradient-to-tr from-black/35 via-transparent to-black/20" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/15 via-transparent to-black/30" />
+        <div className="absolute inset-0 bg-gradient-to-tr from-black/15 via-transparent to-black/10" />
       </div>
 
       {/* 前景内容层：外层由 rAF 直接平移，内层只负责入场动画，避免 CSS transition 干扰鼠标跟随 */}
