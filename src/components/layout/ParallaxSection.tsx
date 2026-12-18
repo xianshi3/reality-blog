@@ -163,7 +163,7 @@ export default function ParallaxSection({
   useEffect(() => {
     setIsMounted(true);
     const checkMobile = () => {
-      const mobile = window.innerWidth <= 768;
+      const mobile = window.innerWidth < 768;
       isMobileRef.current = mobile;
       setIsMobile(mobile);
       if (mobile) {
@@ -262,7 +262,7 @@ export default function ParallaxSection({
       onMouseMove={handleMouseMove}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      className="relative overflow-hidden group w-full aspect-[16/5] max-md:aspect-auto max-md:h-[280px]"
+      className="relative overflow-hidden group w-full h-[450px] max-md:h-[280px]"
     >
       {/* 背景图：滚动/鼠标视差通过 ref 直接更新 transform（不加 CSS transition，避免追赶造成的滞后感） */}
       <div ref={bgRef} className="absolute inset-0 will-change-transform">

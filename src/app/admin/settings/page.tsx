@@ -68,6 +68,21 @@ function SettingsSkeleton() {
   );
 }
 
+const PARALLAX_DESKTOP_HEIGHT = 450;
+const PARALLAX_MOBILE_HEIGHT = 280;
+const PARALLAX_MOBILE_BREAKPOINT = 768;
+
+/** 按当前窗口宽度计算首页视差区的实际宽高比（首页高度固定：桌面 450px / 窄屏 280px） */
+function computeParallaxAspect(): number {
+  if (typeof window === "undefined") return 16 / 5;
+  const width = document.documentElement.clientWidth || window.innerWidth;
+  const height =
+    width < PARALLAX_MOBILE_BREAKPOINT
+      ? PARALLAX_MOBILE_HEIGHT
+      : PARALLAX_DESKTOP_HEIGHT;
+  return Math.max(1.2, width / height);
+}
+
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<SettingsTab>("basic");
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -75,6 +90,8 @@ export default function SettingsPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [parallaxAspect, setParallaxAspect] = useState<number>(16 / 5);
+  const profileRef = useRef<Profile | null>(null);
 
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [cropField, setCropField] = useState<CropField | null>(null);
@@ -89,11 +106,24 @@ export default function SettingsPage() {
   const ogImageInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    const updateAspect = () => setParallaxAspect(computeParallaxAspect());
+    updateAspect();
+    window.addEventListener("resize", updateAspect);
+    return () => window.removeEventListener("resize", updateAspect);
+  }, []);
+
+  useEffect(() => {
+    profileRef.current = profile;
+  }, [profile]);
+
+  useEffect(() => {
     fetch("/api/profile")
       .then((res) => res.json())
       .then((data) => {
         if (data.error) throw new Error(data.error);
-        setProfile(mergeProfile(data));
+        const merged = mergeProfile(data);
+        profileRef.current = merged;
+        setProfile(merged);
       })
       .catch((err) => {
         // 加载失败时保持空状态，避免用户误保存默认值覆盖线上设置
@@ -104,6 +134,17 @@ export default function SettingsPage() {
 
   const update = <K extends keyof Profile>(field: K, value: Profile[K]) =>
     setProfile((prev) => (prev ? { ...prev, [field]: value } : prev));
+
+  const persistProfile = async (next: Profile): Promise<Profile> => {
+    const res = await fetch("/api/profile", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(next),
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error || "保存失败");
+    return mergeProfile(data);
+  };
 
   const handleTabChange = (tab: SettingsTab) => {
     setActiveTab(tab);
@@ -120,8 +161,25 @@ export default function SettingsPage() {
       const url = await uploadImageWithProgress(file, (loaded, total) => {
         setUploadPercent(total > 0 ? Math.round((loaded / total) * 100) : 0);
       });
-      update(field, url);
-      setMessage(successMessage);
+      const current = profileRef.current;
+      if (!current) throw new Error("资料尚未加载完成，请刷新后重试");
+      const next = { ...current, [field]: url };
+      profileRef.current = next;
+      setProfile(next);
+
+      // 上传成功后立即持久化，避免用户忘记再点「保存设置」导致首页不更新
+      try {
+        const saved = await persistProfile(next);
+        profileRef.current = saved;
+        setProfile(saved);
+        setMessage(`${successMessage}，已自动保存并生效`);
+      } catch (saveErr) {
+        setError(
+          `图片已上传，但自动保存失败：${
+            saveErr instanceof Error ? saveErr.message : "未知错误"
+          }。请点击底部「保存设置」重试`
+        );
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "上传失败，请重试");
     } finally {
@@ -172,14 +230,9 @@ export default function SettingsPage() {
     setMessage("");
     setError("");
     try {
-      const res = await fetch("/api/profile", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(profile),
-      });
-      const data = await res.json();
-      if (!res.ok || data.error) throw new Error(data.error || "保存失败");
-      setProfile(mergeProfile(data));
+      const saved = await persistProfile(profile);
+      profileRef.current = saved;
+      setProfile(saved);
       setMessage("设置已保存");
     } catch (err) {
       setError(err instanceof Error ? err.message : "保存失败");
@@ -298,7 +351,10 @@ export default function SettingsPage() {
           <div className="admin-upload-area">
             <div
               className="admin-upload-preview"
-              style={{ width: "12rem", height: "3.75rem" }}
+              style={{
+                width: "12rem",
+                height: `${(12 / parallaxAspect).toFixed(2)}rem`,
+              }}
             >
               {profile.parallax_image_url ? (
                 <img src={profile.parallax_image_url} alt="背景图预览" />
@@ -328,7 +384,7 @@ export default function SettingsPage() {
             {renderProgress("parallax_image_url")}
           </div>
           <p className="admin-form-hint" style={{ marginTop: "0.5rem" }}>
-            裁剪比例为 16:5，与首页桌面端展示区域一致；手机端会按屏幕高度居中裁切。
+            裁剪比例会按当前窗口宽度匹配首页视差区（桌面高度 450px，窄屏 280px），上传后自动保存并生效。
           </p>
         </div>
         <div className="admin-form-group">
@@ -806,7 +862,7 @@ export default function SettingsPage() {
               ? 1
               : cropField === "og_image"
                 ? 1200 / 630
-                : 16 / 5
+                : parallaxAspect
           }
           onCrop={handleCropConfirm}
           onCancel={handleCropCancel}
