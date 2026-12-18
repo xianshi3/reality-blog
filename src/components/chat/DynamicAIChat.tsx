@@ -20,15 +20,15 @@ function ChatLauncherButton({
       onPointerEnter={onPreload}
       onPointerDown={onPreload}
       onFocus={onPreload}
-      aria-label="打开AI Chat"
-      className="fixed bottom-6 left-4 z-[999] group transition-opacity duration-200"
+      aria-label="打开 AI 助手"
+      className="group fixed bottom-6 left-4 z-[999] transition-opacity duration-200"
       style={{ touchAction: "manipulation" }}
     >
       <div className="relative">
-        <div className="relative w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center rounded-xl bg-white dark:bg-[#23272f] shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all duration-200 ring-1 ring-gray-200 dark:ring-gray-700">
-          <HiOutlineSparkles className="w-5 h-5 sm:w-6 sm:h-6 text-[#4f657e] dark:text-[#a9bccc]" />
+        <div className="relative flex h-12 w-12 items-center justify-center rounded-xl bg-white shadow-lg ring-1 ring-gray-200 transition-all duration-200 hover:scale-105 hover:shadow-xl active:scale-95 sm:h-14 sm:w-14 dark:bg-[#23272f] dark:ring-gray-700">
+          <HiOutlineSparkles className="h-5 w-5 text-[#4f657e] sm:h-6 sm:w-6 dark:text-[#a9bccc]" />
         </div>
-        <span className="hidden sm:block absolute left-full ml-3 top-1/2 -translate-y-1/2 px-3 py-1.5 bg-[#1f2937] dark:bg-gray-200 text-white dark:text-gray-800 text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+        <span className="pointer-events-none absolute left-full top-1/2 ml-3 hidden -translate-y-1/2 whitespace-nowrap rounded-lg bg-[#1f2937] px-3 py-1.5 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100 sm:block dark:bg-gray-200 dark:text-gray-800">
           AI 助手
         </span>
       </div>
