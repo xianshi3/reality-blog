@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createServerSupabase } from "@/lib/supabaseServer";
 import ArticleItem from "@/components/article/ArticleItem";
-import { FaPenToSquare, FaImages, FaNewspaper, FaFileLines, FaRocket, FaTag, FaGear } from "react-icons/fa6";
+import { FaPenToSquare, FaImages, FaNewspaper, FaFileLines, FaRocket, FaTag, FaGear, FaBrain } from "react-icons/fa6";
 
 function getGreeting(): string {
   const hour = new Date().getHours();
@@ -64,8 +64,11 @@ export default async function AdminPage() {
       {/* Welcome banner */}
       <div className="admin-welcome">
         <div className="admin-welcome-text">
+          <span className="admin-welcome-eyebrow">Reality Blog · Admin</span>
           <h2>{getGreeting()}，管理员</h2>
-          <p>欢迎回来，当前共有 {totalArticles} 篇文章</p>
+          <p>
+            欢迎回来，当前共有 {totalArticles} 篇文章、{categoryCount ?? 0} 个分类
+          </p>
         </div>
         <FaRocket className="admin-welcome-icon" />
       </div>
@@ -98,7 +101,7 @@ export default async function AdminPage() {
           </div>
           <div className="admin-stat-info">
             <span className="admin-stat-value">{totalImages}</span>
-            <span className="admin-stat-label">封面图片</span>
+            <span className="admin-stat-label">带封面文章</span>
           </div>
         </div>
       </div>
@@ -113,6 +116,9 @@ export default async function AdminPage() {
         </Link>
         <Link href="/admin/settings" className="admin-btn admin-btn-secondary">
           <FaGear /> 站点设置
+        </Link>
+        <Link href="/admin/ai" className="admin-btn admin-btn-secondary">
+          <FaBrain /> AI 知识库
         </Link>
       </div>
 
