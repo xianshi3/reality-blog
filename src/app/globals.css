@@ -10,10 +10,6 @@ html, body {
   overflow-x: hidden;
 }
 
-html {
-  scroll-behavior: smooth;
-}
-
 /* ===== 字体渲染 & 全局变量 ===== */
 body {
   -webkit-font-smoothing: antialiased;
@@ -22,13 +18,23 @@ body {
   color: var(--text-1);
   font-family: var(--font-geist-sans), "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   background-color: var(--bg-base);
+  isolation: isolate;
+}
+
+/* 氛围背景放在独立的 fixed 伪元素层上：滚动时无需重绘 body 多张径向渐变，
+   同时保持背景固定不动的视觉效果（替代高开销的 background-attachment: fixed）。 */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background-image:
     radial-gradient(60rem 42rem at 10% -10%, var(--ambient-1), transparent 62%),
     radial-gradient(46rem 34rem at 92% 2%, var(--ambient-2), transparent 60%),
     radial-gradient(50rem 36rem at 50% 112%, var(--ambient-3), transparent 62%),
     radial-gradient(circle at 1px 1px, var(--dot-color) 1px, transparent 0);
   background-size: auto, auto, auto, 26px 26px;
-  background-attachment: fixed;
 }
 
 ::selection {
@@ -60,7 +66,7 @@ body {
   --accent-strong: #42576d;
   --accent-gradient: linear-gradient(135deg, #465b72 0%, #6d8197 100%);
   --accent-soft: rgba(77, 99, 123, 0.1);
-  --nav-bg: rgba(246, 246, 243, 0.8);
+  --nav-bg: rgba(246, 246, 243, 0.92);
   --input-bg: rgba(255, 255, 255, 0.82);
   --ambient-1: rgba(148, 163, 184, 0.15);
   --ambient-2: rgba(168, 162, 158, 0.12);
@@ -99,7 +105,7 @@ body {
   --accent-strong: #6a7e94;
   --accent-gradient: linear-gradient(135deg, #5b6f85 0%, #8094a9 100%);
   --accent-soft: rgba(162, 178, 196, 0.12);
-  --nav-bg: rgba(11, 12, 15, 0.82);
+  --nav-bg: rgba(11, 12, 15, 0.9);
   --input-bg: rgba(255, 255, 255, 0.045);
   --ambient-1: rgba(148, 163, 184, 0.09);
   --ambient-2: rgba(120, 138, 158, 0.07);
@@ -630,8 +636,7 @@ body {
 /* ===== 返回首页按钮 ===== */
 .return-home {
   z-index: 9999;
-  background-color: rgba(255 255 255 / 0.6);
-  backdrop-filter: saturate(180%) blur(8px);
+  background-color: rgba(255 255 255 / 0.92);
   border-radius: 12px;
   padding: 0.5rem 0.9rem;
   font-size: 0.9rem;
@@ -655,11 +660,11 @@ body {
   transform: translateY(-10px);
 }
 .dark .return-home {
-  background-color: rgba(31 41 55 / 0.6);
+  background-color: rgba(31 41 55 / 0.92);
   color: #d1d5db;
 }
 .dark .return-home:hover {
-  background-color: rgba(31 41 55 / 0.8);
+  background-color: rgba(31 41 55 / 0.98);
 }
 
 /* ===== 文章页元信息 ===== */
@@ -1414,8 +1419,6 @@ body {
 /* ---------- 导航栏 ---------- */
 .navbar-glass {
   background: var(--nav-bg);
-  backdrop-filter: blur(16px) saturate(1.15);
-  -webkit-backdrop-filter: blur(16px) saturate(1.15);
   border-bottom: 1px solid var(--surface-border);
 }
 .navbar-glass.is-scrolled {
@@ -1449,10 +1452,8 @@ body {
   height: 2.4rem;
   border-radius: 999px;
   border: 1px solid var(--surface-border);
-  background: var(--surface-2);
+  background: var(--surface-1);
   color: var(--text-2);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   cursor: pointer;
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.3s ease;
 }

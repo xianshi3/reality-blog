@@ -177,7 +177,7 @@ export default function ArticleToc({ className }: Props) {
           <button
             key="collapsed"
             onClick={toggleExpand}
-            className="fixed bottom-20 right-4 z-50 flex items-center gap-1.5 px-3 py-2.5 rounded-full bg-white/90 dark:bg-[#23272f]/90 backdrop-blur-md border border-gray-200 dark:border-gray-700 shadow-lg text-sm text-gray-600 dark:text-gray-300 transition-transform duration-200 active:scale-95 toc-panel-enter"
+            className="fixed bottom-20 right-4 z-50 flex items-center gap-1.5 px-3 py-2.5 rounded-full bg-white/95 dark:bg-[#23272f]/95 border border-gray-200 dark:border-gray-700 shadow-lg text-sm text-gray-600 dark:text-gray-300 transition-transform duration-200 active:scale-95 toc-panel-enter"
           >
             <FaList className="text-xs" />
             <span>目录</span>
@@ -235,7 +235,7 @@ export default function ArticleToc({ className }: Props) {
     return (
       <button
         onClick={() => setIsOpen(true)}
-        className="fixed top-1/2 -translate-y-1/2 z-50 left-0 flex items-center gap-1.5 pl-1.5 pr-2.5 py-5 rounded-r-xl bg-white/80 dark:bg-[#23272f]/80 backdrop-blur-md border border-l-0 border-gray-200/60 dark:border-gray-700/60 shadow-md hover:shadow-lg transition-all cursor-pointer text-sm text-gray-500 dark:text-gray-400 hover:text-[#4f657e] dark:text-[#a2b2c4] dark:hover:text-[#a2b2c4] group"
+        className="fixed top-1/2 -translate-y-1/2 z-50 left-0 flex items-center gap-1.5 pl-1.5 pr-2.5 py-5 rounded-r-xl bg-white/95 dark:bg-[#23272f]/95 border border-l-0 border-gray-200/60 dark:border-gray-700/60 shadow-md hover:shadow-lg transition-all cursor-pointer text-sm text-gray-500 dark:text-gray-400 hover:text-[#4f657e] dark:text-[#a2b2c4] dark:hover:text-[#a2b2c4] group"
         aria-label="打开目录"
       >
         <FaList className="text-xs" />
@@ -249,7 +249,7 @@ export default function ArticleToc({ className }: Props) {
   return (
     <div
       ref={containerRef}
-      className="z-50 flex flex-col overflow-hidden min-h-0 rounded-xl shadow-lg bg-white/85 dark:bg-[#23272f]/85 backdrop-blur-md border border-gray-200/60 dark:border-gray-700/60"
+      className="z-50 flex flex-col overflow-hidden min-h-0 rounded-xl shadow-lg bg-white/95 dark:bg-[#23272f]/95 border border-gray-200/60 dark:border-gray-700/60"
       style={{
         position: "fixed",
         left: `${pos.x}px`,

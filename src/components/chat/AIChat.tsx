@@ -214,8 +214,8 @@ const ChatInput = ({
   </div>
 );
 
-export default function AIChat() {
-  const [open, setOpen] = useState(false);
+export default function AIChat({ defaultOpen = false }: { defaultOpen?: boolean } = {}) {
+  const [open, setOpen] = useState(defaultOpen);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);

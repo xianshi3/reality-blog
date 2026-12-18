@@ -55,10 +55,9 @@ export default function ParallaxSection({
     : getOptimizedImageSrcSet(backgroundImage, PARALLAX_WIDTHS);
 
   const applyTransforms = useCallback(() => {
-    const container = containerRef.current;
     const bg = bgRef.current;
     const shade = shadeRef.current;
-    if (!container || !bg || !shade) return;
+    if (!bg || !shade) return;
 
     const mobile = isMobileRef.current;
     const hovered = isHoveredRef.current;
@@ -71,7 +70,6 @@ export default function ParallaxSection({
       bg.style.transform = translate;
       shade.style.transform = translate;
       shade.style.opacity = "1";
-      container.style.transform = "none";
       if (contentRef.current) {
         contentRef.current.style.transform = "none";
         contentRef.current.style.textShadow = "none";
@@ -84,9 +82,6 @@ export default function ParallaxSection({
       bg.style.transform = `translate3d(${mouseX}px, ${offset + mouseY}px, 0) scale(${mouseScale})`;
       shade.style.transform = `translate3d(${mouseX * 0.5}px, ${offset + mouseY * 0.5}px, 0)`;
       shade.style.opacity = hovered ? "0.9" : "1";
-      container.style.transform = hovered
-        ? `perspective(1000px) rotateX(${mouse.y * 5}deg) rotateY(${-mouse.x * 5}deg) scale(1.01)`
-        : "none";
 
       if (contentRef.current) {
         contentRef.current.style.transform = hovered
@@ -120,6 +115,12 @@ export default function ParallaxSection({
       const mobile = window.innerWidth <= 768;
       isMobileRef.current = mobile;
       setIsMobile(mobile);
+      if (mobile) {
+        isHoveredRef.current = false;
+        setIsHovered(false);
+        mouseOffsetRef.current = { x: 0, y: 0 };
+        if (containerRef.current) containerRef.current.style.cursor = "auto";
+      }
       scheduleUpdate();
     };
     checkMobile();
@@ -206,17 +207,10 @@ export default function ParallaxSection({
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       className="relative overflow-hidden group w-full"
-      style={{
-        height: isMobile ? 280 : height,
-        transition: "transform 0.5s cubic-bezier(0.23, 1, 0.32, 1)",
-      }}
+      style={{ height: isMobile ? 280 : height }}
     >
-      {/* 背景图：滚动/鼠标视差通过 ref 直接更新 transform */}
-      <div
-        ref={bgRef}
-        className="absolute inset-0 will-change-transform"
-        style={{ transition: "transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94)" }}
-      >
+      {/* 背景图：滚动/鼠标视差通过 ref 直接更新 transform（不加 CSS transition，避免追赶造成的滞后感） */}
+      <div ref={bgRef} className="absolute inset-0 will-change-transform">
         <img
           src={backgroundSrc}
           srcSet={backgroundSrcSet}
@@ -237,11 +231,7 @@ export default function ParallaxSection({
       </div>
 
       {/* 渐变遮罩 - 与背景同步移动 */}
-      <div
-        ref={shadeRef}
-        className="absolute inset-0 will-change-transform"
-        style={{ transition: "transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94)" }}
-      >
+      <div ref={shadeRef} className="absolute inset-0 will-change-transform">
         <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/50" />
         <div className="absolute inset-0 bg-gradient-to-tr from-black/35 via-transparent to-black/20" />
       </div>

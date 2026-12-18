@@ -12,16 +12,17 @@ export default function ReturnHome() {
 
   useEffect(() => {
     let lastScrollY = 0;
+    let hiddenState = false;
     let rafId: number | null = null;
     function onScroll() {
       if (rafId !== null) return;
       rafId = requestAnimationFrame(() => {
         rafId = null;
         const currentScrollY = window.scrollY;
-        if (currentScrollY > lastScrollY && currentScrollY > 50) {
-          setHidden(true);
-        } else {
-          setHidden(false);
+        const nextHidden = currentScrollY > lastScrollY && currentScrollY > 50;
+        if (nextHidden !== hiddenState) {
+          hiddenState = nextHidden;
+          setHidden(nextHidden);
         }
         lastScrollY = currentScrollY;
       });

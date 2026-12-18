@@ -29,12 +29,14 @@ export default function Navbar({ brandTitle, brandLogo, showAIChat = true }: Nav
   const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const prevScrollRef = useRef(0);
+  const scrolledRef = useRef(false);
+  const hiddenRef = useRef(false);
   const rafRef = useRef<number | null>(null);
 
   useEffect(() => {
     prevScrollRef.current = window.scrollY;
 
-    // 滚动事件在 rAF 内合并处理，避免每帧多次 setState 触发重渲染
+    // 滚动事件在 rAF 内合并处理；仅在状态真正变化时 setState，避免无谓重渲染
     const handleScroll = () => {
       if (rafRef.current !== null) return;
       rafRef.current = requestAnimationFrame(() => {
@@ -42,14 +44,24 @@ export default function Navbar({ brandTitle, brandLogo, showAIChat = true }: Nav
         const current = window.scrollY;
         const delta = current - prevScrollRef.current;
 
-        setScrolled(current > 8);
+        const nextScrolled = current > 8;
+        if (nextScrolled !== scrolledRef.current) {
+          scrolledRef.current = nextScrolled;
+          setScrolled(nextScrolled);
+        }
 
+        let nextHidden = hiddenRef.current;
         if (current <= 0) {
-          setHidden(false);
+          nextHidden = false;
         } else if (delta > 5) {
-          setHidden(true);
+          nextHidden = true;
         } else if (delta < -5) {
-          setHidden(false);
+          nextHidden = false;
+        }
+
+        if (nextHidden !== hiddenRef.current) {
+          hiddenRef.current = nextHidden;
+          setHidden(nextHidden);
         }
 
         prevScrollRef.current = current;
@@ -84,7 +96,7 @@ export default function Navbar({ brandTitle, brandLogo, showAIChat = true }: Nav
 
   return (
     <nav
-      className={`navbar-glass fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+      className={`navbar-glass fixed top-0 left-0 right-0 z-50 transition-[transform,box-shadow,border-color] duration-300 ${
         scrolled ? "is-scrolled" : ""
       }`}
       style={{ transform: hidden ? "translateY(-100%)" : "translateY(0)" }}

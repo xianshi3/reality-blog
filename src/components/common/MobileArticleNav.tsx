@@ -5,7 +5,7 @@ import { FiHome, FiArrowLeft } from "react-icons/fi";
 
 export default function MobileArticleNav({ title }: { title: string }) {
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-3 py-2.5 bg-white/90 dark:bg-[#23272f]/90 backdrop-blur-md border-b border-gray-200 dark:border-gray-800 md:hidden">
+    <nav className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-3 py-2.5 bg-white/95 dark:bg-[#23272f]/95 border-b border-gray-200 dark:border-gray-800 md:hidden">
       <Link
         href="/"
         prefetch={false}
