@@ -9,6 +9,7 @@ import {
 } from "react";
 import { uploadImageWithProgress } from "@/lib/upload";
 import { formatBytes } from "@/lib/imageCompress";
+import ArticleContent from "@/components/article/ArticleContent";
 import {
   FaBold,
   FaItalic,
@@ -22,6 +23,8 @@ import {
   FaMagnifyingGlass,
   FaRotateRight,
   FaCheck,
+  FaPen,
+  FaEye,
 } from "react-icons/fa6";
 
 interface MarkdownEditorProps {
@@ -85,6 +88,7 @@ export default function MarkdownEditor({
   const selectionRef = useRef({ start: value.length, end: value.length });
   const uploadingRef = useRef(false);
 
+  const [mode, setMode] = useState<"edit" | "preview">("edit");
   const [uploading, setUploading] = useState(false);
   const [uploadPercent, setUploadPercent] = useState(0);
   const [uploadLabel, setUploadLabel] = useState("");
@@ -342,6 +346,12 @@ export default function MarkdownEditor({
     fileInputRef.current?.click();
   }, [syncSelection]);
 
+  const charCount = useMemo(
+    () => value.replace(/\s/g, "").length,
+    [value]
+  );
+  const readMinutes = Math.max(1, Math.ceil(charCount / 400));
+
   const filteredLibraryImages = useMemo(() => {
     const q = libraryQuery.trim().toLowerCase();
     if (!q) return libraryImages;
@@ -364,6 +374,7 @@ export default function MarkdownEditor({
             type="button"
             className="toolbar-btn"
             title={label}
+            disabled={mode === "preview"}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
               syncSelection();
@@ -377,7 +388,7 @@ export default function MarkdownEditor({
           type="button"
           className="toolbar-btn"
           title="插入图片（支持粘贴 / 拖拽）"
-          disabled={uploading}
+          disabled={uploading || mode === "preview"}
           onMouseDown={(e) => e.preventDefault()}
           onClick={openLibrary}
         >
@@ -387,13 +398,40 @@ export default function MarkdownEditor({
           type="button"
           className="toolbar-btn toolbar-btn-image-upload"
           title="上传本地图片并插入"
-          disabled={uploading}
+          disabled={uploading || mode === "preview"}
           onMouseDown={(e) => e.preventDefault()}
           onClick={openLocalUpload}
         >
           <FaUpload />
         </button>
-        <span className="toolbar-hint">可在正文粘贴截图或拖拽图片</span>
+
+        <div
+          className="editor-view-toggle"
+          role="tablist"
+          aria-label="编辑与预览切换"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "edit"}
+            className={`editor-view-btn ${mode === "edit" ? "is-active" : ""}`}
+            onClick={() => {
+              setMode("edit");
+              requestAnimationFrame(() => textareaRef.current?.focus());
+            }}
+          >
+            <FaPen /> 编辑
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "preview"}
+            className={`editor-view-btn ${mode === "preview" ? "is-active" : ""}`}
+            onClick={() => setMode("preview")}
+          >
+            <FaEye /> 预览
+          </button>
+        </div>
       </div>
 
       <input
@@ -434,23 +472,43 @@ export default function MarkdownEditor({
         </div>
       )}
 
-      <textarea
-        ref={textareaRef}
-        className={`editor-textarea ${dragOver ? "is-dragover" : ""}`}
-        placeholder={placeholder}
-        value={value}
-        onChange={(e) => {
-          onChange(e.target.value);
-          syncSelection();
-        }}
-        onSelect={syncSelection}
-        onKeyUp={syncSelection}
-        onMouseUp={syncSelection}
-        onPaste={handlePaste}
-        onDrop={handleDrop}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-      />
+      {mode === "preview" ? (
+        <div className="editor-markdown-preview" role="tabpanel" aria-label="Markdown 预览">
+          {value.trim() ? (
+            <ArticleContent content={value} />
+          ) : (
+            <div className="editor-preview-empty">
+              <FaEye />
+              <p>还没有内容，切回「编辑」开始写作吧</p>
+            </div>
+          )}
+        </div>
+      ) : (
+        <textarea
+          ref={textareaRef}
+          className={`editor-textarea ${dragOver ? "is-dragover" : ""}`}
+          placeholder={placeholder}
+          value={value}
+          onChange={(e) => {
+            onChange(e.target.value);
+            syncSelection();
+          }}
+          onSelect={syncSelection}
+          onKeyUp={syncSelection}
+          onMouseUp={syncSelection}
+          onPaste={handlePaste}
+          onDrop={handleDrop}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+        />
+      )}
+
+      <div className="editor-status-bar">
+        <span>
+          {charCount.toLocaleString("zh-CN")} 字符 · 预计阅读 {readMinutes} 分钟
+        </span>
+        <span>支持 Markdown · 可粘贴 / 拖拽图片</span>
+      </div>
 
       {showLibrary && (
         <div
