@@ -2,12 +2,21 @@ import { GITHUB_USERNAME, BLOG_REPO, CHANGELOG_COMMIT_LIMIT, FEATURED_REPOS } fr
 
 export interface GitHubRepo {
   name: string;
+  full_name?: string;
   description: string | null;
   html_url: string;
+  homepage?: string | null;
   language: string | null;
   stargazers_count: number;
   forks_count: number;
-  topics: string[];
+  open_issues_count?: number;
+  topics?: string[];
+  license?: {
+    spdx_id?: string | null;
+    name?: string | null;
+  } | null;
+  updated_at?: string;
+  archived?: boolean;
 }
 
 /** 博客更新日志用的精简提交信息 */
@@ -68,11 +77,56 @@ async function fetchRepo(fullName: string): Promise<GitHubRepo | null> {
   return githubFetch<GitHubRepo>(`/repos/${fullName}`, 3600);
 }
 
-export async function getFeaturedRepos(): Promise<GitHubRepo[]> {
-  const repos = await Promise.all(
-    FEATURED_REPOS.map((name) => fetchRepo(`${GITHUB_USERNAME}/${name}`))
+async function fetchOwnerRepos(owner: string): Promise<GitHubRepo[] | null> {
+  return githubFetch<GitHubRepo[]>(
+    `/users/${encodeURIComponent(owner)}/repos?per_page=100&sort=updated`,
+    3600
   );
-  return repos.filter((repo): repo is GitHubRepo => repo !== null);
+}
+
+/**
+ * 拉取首页展示的精选仓库：
+ * - 先按 owner 聚合，每个 owner 只发一次列表请求（大幅减少 GitHub API 调用与总耗时）
+ * - 列表接口不可用或目标仓库不在列表中时，再回退到单仓库请求
+ * - 按 FEATURED_REPOS 的配置顺序返回，失败的仓库自动跳过
+ */
+export async function getFeaturedRepos(): Promise<GitHubRepo[]> {
+  const wanted = FEATURED_REPOS.map((name) => ({
+    name,
+    fullName: name.includes("/") ? name : `${GITHUB_USERNAME}/${name}`,
+  }));
+
+  const owners = Array.from(
+    new Set(wanted.map((item) => item.fullName.split("/")[0].toLowerCase()))
+  );
+
+  const repoMap = new Map<string, GitHubRepo>();
+  const lists = await Promise.all(
+    owners.map(async (owner) => ({ owner, list: await fetchOwnerRepos(owner) }))
+  );
+
+  for (const { list } of lists) {
+    if (!Array.isArray(list)) continue;
+    for (const repo of list) {
+      const key = (repo.full_name || `${GITHUB_USERNAME}/${repo.name}`).toLowerCase();
+      repoMap.set(key, repo);
+    }
+  }
+
+  const missing = wanted.filter((item) => !repoMap.has(item.fullName.toLowerCase()));
+  if (missing.length > 0) {
+    const fallback = await Promise.all(missing.map((item) => fetchRepo(item.fullName)));
+    for (const repo of fallback) {
+      if (repo) {
+        const key = (repo.full_name || repo.name).toLowerCase();
+        repoMap.set(key, repo);
+      }
+    }
+  }
+
+  return wanted
+    .map((item) => repoMap.get(item.fullName.toLowerCase()))
+    .filter((repo): repo is GitHubRepo => Boolean(repo));
 }
 
 /**

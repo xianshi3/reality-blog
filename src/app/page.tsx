@@ -7,7 +7,7 @@ import RightSidebar from '@/components/layout/RightSidebar';
 import Footer from '@/components/layout/Footer';
 import ErrorDisplay from '@/components/common/ErrorDisplay';
 import AIChat from '@/components/chat/DynamicAIChat';
-import GitHubProjects from '@/components/github/GitHubProjects';
+import GitHubProjects, { GitHubProjectsSkeleton } from '@/components/github/GitHubProjects';
 import { createServerSupabase } from '@/lib/supabaseServer';
 import { getProfile } from '@/lib/getProfile';
 import { parseTags } from '@/lib/parseTags';
@@ -136,7 +136,7 @@ export default async function Home({
 
       {/* GitHub 开源项目展示（独立流式渲染，不阻塞主体内容） */}
       {profile.enable_github_projects && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<GitHubProjectsSkeleton />}>
           <GitHubProjects />
         </Suspense>
       )}
