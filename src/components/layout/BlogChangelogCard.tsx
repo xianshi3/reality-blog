@@ -11,16 +11,16 @@ import type { ChangelogEntry } from "@/types/changelog";
  * 浅色下用 -700 一档保证 10px 小字对比度达标，暗色沿用 -400
  */
 const TYPE_STYLES: Record<string, string> = {
-  feat: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400",
-  fix: "bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-400",
-  docs: "bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-400",
-  perf: "bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-400",
-  refactor: "bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-400",
-  style: "bg-pink-50 text-pink-700 dark:bg-pink-500/10 dark:text-pink-400",
-  test: "bg-cyan-50 text-cyan-700 dark:bg-cyan-500/10 dark:text-cyan-400",
-  build: "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400",
-  ci: "bg-lime-50 text-lime-700 dark:bg-lime-500/10 dark:text-lime-400",
-  revert: "bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400",
+  feat: "bg-[#eef2ee] text-[#5f7464] dark:bg-[#7f9484]/15 dark:text-[#a7b8aa]",
+  fix: "bg-[#f4efe6] text-[#8a6d46] dark:bg-[#a8895c]/15 dark:text-[#c9b28f]",
+  docs: "bg-[#edf1f5] text-[#566a80] dark:bg-[#9fb0c3]/15 dark:text-[#b4c2d1]",
+  perf: "bg-[#efedf3] text-[#6a5f80] dark:bg-[#9a8fac]/15 dark:text-[#bdb4cd]",
+  refactor: "bg-[#edf2f1] text-[#55706c] dark:bg-[#8aa6a0]/15 dark:text-[#aec3be]",
+  style: "bg-[#f3edf0] text-[#7d5e6b] dark:bg-[#a58a95]/15 dark:text-[#c7b3bc]",
+  test: "bg-[#eef3f4] text-[#53707a] dark:bg-[#8aa7b0]/15 dark:text-[#b2c7ce]",
+  build: "bg-[#f4f0e8] text-[#7f6a45] dark:bg-[#b09a70]/15 dark:text-[#cbbb97]",
+  ci: "bg-[#f0f3ed] text-[#66734f] dark:bg-[#98a37f]/15 dark:text-[#bcc5a7]",
+  revert: "bg-[#f4ecec] text-[#8a5f5f] dark:bg-[#b08a8a]/15 dark:text-[#cbb0b0]",
   chore: "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400",
 };
 
@@ -120,7 +120,7 @@ export default function BlogChangelogCard({ entries }: BlogChangelogCardProps) {
                   aria-hidden
                   className={`absolute left-[-13px] top-[7px] z-10 w-2 h-2 rounded-full ring-4 ${
                     isLatest
-                      ? "bg-emerald-500 ring-emerald-500/15"
+                      ? "bg-[#7f9484] ring-[#7f9484]/20"
                       : "bg-gray-300 dark:bg-gray-600 ring-white dark:ring-[#23272f]"
                   }`}
                 />

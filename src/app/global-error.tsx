@@ -39,7 +39,7 @@ export default function GlobalError({
             justifyContent: "center",
             padding: "2rem 1rem",
             background:
-              "radial-gradient(50rem 34rem at 15% 5%, rgba(99,102,241,.25), transparent 60%), radial-gradient(42rem 30rem at 85% 15%, rgba(6,182,212,.16), transparent 60%), #080a12",
+              "radial-gradient(50rem 34rem at 15% 5%, rgba(148,163,184,.16), transparent 60%), radial-gradient(42rem 30rem at 85% 15%, rgba(120,140,160,.1), transparent 60%), #080a12",
           }}
         >
           <div style={cardStyle}>
@@ -48,7 +48,7 @@ export default function GlobalError({
                 position: "absolute",
                 inset: "0 0 auto 0",
                 height: 3,
-                background: "linear-gradient(90deg, #6366f1, #06b6d4, #a855f7)",
+                background: "linear-gradient(90deg, #5b6f85, #7b8ea2, #93a3b3)",
               }}
             />
             <div
@@ -89,7 +89,7 @@ export default function GlobalError({
                 fontWeight: 600,
                 color: "#fff",
                 cursor: "pointer",
-                background: "linear-gradient(135deg, #6366f1, #06b6d4)",
+                background: "linear-gradient(135deg, #465b72, #6d8197)",
                 boxShadow: "0 10px 24px -10px rgba(99, 102, 241, 0.65)",
               }}
             >

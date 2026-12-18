@@ -73,7 +73,7 @@ return (
         <div
           className={`max-w-[70%] px-3 py-2 text-sm shadow-sm ${
             message.role === "user"
-              ? "bg-[#2563eb] text-white rounded-2xl rounded-tr-none"
+              ? "bg-[#566b82] text-white rounded-2xl rounded-tr-none"
               : "bg-white dark:bg-[#23272f] text-[#374151] dark:text-[#cbd5e1] rounded-2xl rounded-tl-none"
           }`}
         >
@@ -85,7 +85,7 @@ return (
                   rehypePlugins={chatRehypePlugins}
                   components={{
                     a: ({ href, children }) => (
-                      <a href={href} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">
+                      <a href={href} target="_blank" rel="noopener noreferrer" className="text-[#4f657e] dark:text-[#a9bccc] hover:underline">
                         {children}
                       </a>
                     ),
@@ -109,7 +109,7 @@ return (
                       <Link
                         key={source.id}
                         href={`/article/${source.id}`}
-                        className="inline-flex max-w-full truncate items-center rounded-full bg-blue-50 dark:bg-blue-900/30 px-2 py-0.5 text-[11px] text-blue-600 dark:text-blue-300 hover:underline"
+                        className="inline-flex max-w-full truncate items-center rounded-full bg-[#eef1f4] dark:bg-[#222831] px-2 py-0.5 text-[11px] text-[#4f657e] dark:text-[#b8c4d1] hover:underline"
                       >
                         {source.title}
                       </Link>
@@ -138,11 +138,11 @@ const ChatHeader = ({
   onMouseDown: (e: React.MouseEvent) => void;
 }) => (
   <div
-    className="flex items-center justify-between px-4 py-3 bg-gradient-to-br from-[#f8fafc] to-[#e0e7ef] dark:from-[#18181b] dark:to-[#23272f] cursor-move select-none"
+    className="flex items-center justify-between px-4 py-3 bg-gradient-to-br from-[#f6f6f4] to-[#e8e8e4] dark:from-[#16181e] dark:to-[#22252d] cursor-move select-none"
     onMouseDown={onMouseDown}
   >
     <span className="flex items-center gap-2">
-      <HiOutlineSparkles className="w-4 h-4 text-[#2563eb] dark:text-[#60a5fa]" />
+      <HiOutlineSparkles className="w-4 h-4 text-[#4f657e] dark:text-[#a9bccc]" />
       <span className="text-sm font-medium text-[#111827] dark:text-white">
         AI 助手
       </span>
@@ -151,7 +151,7 @@ const ChatHeader = ({
       <button
         onClick={onFullscreen}
         aria-label="全屏"
-        className="p-1.5 text-[#6b7280] hover:text-[#2563eb] dark:text-[#9ca3af] dark:hover:text-[#60a5fa] rounded-md hover:bg-white/50 dark:hover:bg-[#374151] transition-colors cursor-pointer"
+        className="p-1.5 text-[#6b7280] hover:text-[#4f657e] dark:text-[#9ca3af] dark:hover:text-[#a9bccc] rounded-md hover:bg-white/50 dark:hover:bg-[#374151] transition-colors cursor-pointer"
       >
         <IoExpand className="w-4 h-4" />
       </button>
@@ -204,7 +204,7 @@ const ChatInput = ({
       </button>
     ) : (
       <button
-        className="bg-[#2563eb] text-white rounded-full w-8 h-8 flex items-center justify-center transition-all hover:bg-[#1d4ed8] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#2563eb]"
+        className="bg-[#566b82] text-white rounded-full w-8 h-8 flex items-center justify-center transition-all hover:bg-[#475b70] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#566b82]"
         onClick={onSend}
         disabled={loading || !value.trim()}
       >
@@ -500,7 +500,7 @@ export default function AIChat() {
       >
         <div className="relative">
           <div className="relative w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center rounded-xl bg-white dark:bg-[#23272f] shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all duration-200 ring-1 ring-gray-200 dark:ring-gray-700">
-            <HiOutlineSparkles className="w-5 h-5 sm:w-6 sm:h-6 text-[#2563eb] dark:text-[#60a5fa]" />
+            <HiOutlineSparkles className="w-5 h-5 sm:w-6 sm:h-6 text-[#4f657e] dark:text-[#a9bccc]" />
           </div>
           <span className="hidden sm:block absolute left-full ml-3 top-1/2 -translate-y-1/2 px-3 py-1.5 bg-[#1f2937] dark:bg-gray-200 text-white dark:text-gray-800 text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
             AI 助手
@@ -575,7 +575,7 @@ export default function AIChat() {
               {messages.length === 0 ? (
                 <div className="flex flex-col items-center justify-center text-center h-full animate-in fade-in-0 duration-500">
                   <div className="w-12 h-12 mb-3 rounded-xl bg-[#f3f4f6] dark:bg-[#374151] flex items-center justify-center">
-                    <HiOutlineSparkles className="w-5 h-5 text-[#2563eb] dark:text-[#60a5fa]" />
+                    <HiOutlineSparkles className="w-5 h-5 text-[#4f657e] dark:text-[#a9bccc]" />
                   </div>
                   <p className="text-sm text-[#1f2937] dark:text-[#f3f4f6] mb-1">开始和 AI 聊天</p>
                   <p className="text-xs text-[#6b7280] dark:text-[#9ca3af]">

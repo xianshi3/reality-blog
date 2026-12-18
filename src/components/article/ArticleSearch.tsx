@@ -108,7 +108,7 @@ export default function ArticleSearch({
                 onClick={() => onSelect?.(article)}
                 className={`px-4 py-3 cursor-pointer transition-colors duration-150 ${
                   idx === highlightIdx
-                    ? "bg-blue-50 dark:bg-blue-900/20"
+                    ? "bg-[#eef1f4] dark:bg-[#222831]"
                     : "hover:bg-gray-100 dark:hover:bg-[#2a2f3a]"
                 }`}
               >

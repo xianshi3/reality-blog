@@ -127,7 +127,7 @@ export default function Navbar({ brandTitle, brandLogo, showAIChat = true }: Nav
                       ${active ? "nav-link-active" : ""}
                     `}
                   >
-                    <span className="inline-flex text-gray-400 dark:text-gray-500 transition-all duration-300 ease-out group-hover:scale-110 group-hover:text-blue-500 dark:group-hover:text-blue-400">
+                    <span className="inline-flex text-gray-400 dark:text-gray-500 transition-all duration-300 ease-out group-hover:scale-110 group-hover:text-[#4f657e] dark:group-hover:text-[#a2b2c4]">
                       {icon}
                     </span>
 

@@ -245,7 +245,7 @@ export default function ArticleToc({ className }: Props) {
     return (
       <button
         onClick={() => setIsOpen(true)}
-        className="fixed top-1/2 -translate-y-1/2 z-50 left-0 flex items-center gap-1.5 pl-1.5 pr-2.5 py-5 rounded-r-xl bg-white/80 dark:bg-[#23272f]/80 backdrop-blur-md border border-l-0 border-gray-200/60 dark:border-gray-700/60 shadow-md hover:shadow-lg transition-all cursor-pointer text-sm text-gray-500 dark:text-gray-400 hover:text-blue-500 dark:hover:text-blue-400 group"
+        className="fixed top-1/2 -translate-y-1/2 z-50 left-0 flex items-center gap-1.5 pl-1.5 pr-2.5 py-5 rounded-r-xl bg-white/80 dark:bg-[#23272f]/80 backdrop-blur-md border border-l-0 border-gray-200/60 dark:border-gray-700/60 shadow-md hover:shadow-lg transition-all cursor-pointer text-sm text-gray-500 dark:text-gray-400 hover:text-[#4f657e] dark:text-[#a2b2c4] dark:hover:text-[#a2b2c4] group"
         aria-label="打开目录"
       >
         <FaList className="text-xs" />
@@ -273,7 +273,7 @@ export default function ArticleToc({ className }: Props) {
     >
       <div className="flex-none flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-gray-700/60 cursor-grab active:cursor-grabbing select-none">
         <div className="flex items-center gap-2 text-sm font-semibold text-gray-800 dark:text-gray-200">
-          <FaList className="text-xs text-blue-500" />
+          <FaList className="text-xs text-[#4f657e] dark:text-[#a2b2c4]" />
           目录
           <span className="text-xs font-normal text-gray-400 dark:text-gray-500">({tocItems.length})</span>
         </div>
@@ -293,8 +293,8 @@ export default function ArticleToc({ className }: Props) {
             onClick={(e) => handleClick(e, item.id)}
             className={`block transition-all duration-200 py-1.5 rounded-lg mx-2 ${
               activeId === item.id
-                ? "text-blue-600 dark:text-blue-400 font-medium bg-blue-50 dark:bg-blue-900/20"
-                : "text-gray-500 dark:text-gray-400 hover:text-blue-500 dark:hover:text-blue-300 hover:bg-gray-50 dark:hover:bg-gray-800/30"
+                ? "text-[#4f657e] dark:text-[#a2b2c4] font-medium bg-[#eef1f4] dark:bg-[#222831]"
+                : "text-gray-500 dark:text-gray-400 hover:text-[#4f657e] dark:text-[#a2b2c4] dark:hover:text-[#c3ceda] hover:bg-gray-50 dark:hover:bg-gray-800/30"
             }`}
             style={{
               paddingLeft: `${(item.level - 1) * 0.75 + 0.75}rem`,

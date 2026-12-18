@@ -29,8 +29,8 @@
   font-size: 0.95rem;
   font-weight: 600;
   color: white;
-  background: linear-gradient(90deg, #3b82f6, #6366f1);
-  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.2);
+  background: linear-gradient(90deg, #465b72, #6b8096);
+  box-shadow: 0 2px 8px rgba(91,112,135, 0.2);
   cursor: pointer;
   position: relative;
   overflow: hidden;
@@ -52,7 +52,7 @@
 
 .editor-submit-btn:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.35);
+  box-shadow: 0 6px 20px rgba(91,112,135, 0.35);
 }
 
 .editor-submit-btn:active:not(:disabled) {
@@ -65,7 +65,7 @@
 }
 
 .dark .editor-submit-btn {
-  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.15);
+  box-shadow: 0 2px 8px rgba(91,112,135, 0.15);
 }
 
 .btn-spinner {
@@ -156,7 +156,7 @@
 }
 
 .editor-title-input:focus {
-  border-bottom-color: #3b82f6;
+  border-bottom-color: #5b7087;
   padding-left: 0.3rem;
 }
 
@@ -170,7 +170,7 @@
 }
 
 .dark .editor-title-input:focus {
-  border-bottom-color: #3b82f6;
+  border-bottom-color: #5b7087;
 }
 
 .dark .editor-title-input::placeholder {
@@ -239,7 +239,7 @@
 
 .toolbar-btn:hover {
   background: #f3f4f6;
-  color: #2563eb;
+  color: #4f657e;
   transform: scale(1.08);
 }
 
@@ -249,7 +249,7 @@
 
 .dark .toolbar-btn:hover {
   background: #2a2f3a;
-  color: #60a5fa;
+  color: #a9bccc;
 }
 
 /* ===== Textarea ===== */
@@ -269,8 +269,8 @@
 }
 
 .editor-textarea:focus {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  border-color: #5b7087;
+  box-shadow: 0 0 0 3px rgba(91,112,135, 0.1);
 }
 
 .dark .editor-textarea {
@@ -280,8 +280,8 @@
 }
 
 .dark .editor-textarea:focus {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  border-color: #5b7087;
+  box-shadow: 0 0 0 3px rgba(91,112,135, 0.15);
 }
 
 /* ===== Sidebar Cards ===== */
@@ -359,8 +359,8 @@
 }
 
 .editor-field-input:focus {
-  border-color: #6366f1;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+  border-color: #5b7087;
+  box-shadow: 0 0 0 3px rgba(91,112,135, 0.1);
   background: #ffffff;
 }
 
@@ -371,8 +371,8 @@
 }
 
 .dark .editor-field-input:focus {
-  border-color: #818cf8;
-  box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.1);
+  border-color: #9fb0c3;
+  box-shadow: 0 0 0 3px rgba(159,176,195, 0.1);
   background: #2a2f3a;
 }
 
@@ -395,18 +395,18 @@
   font-size: 0.85rem;
   font-weight: 500;
   color: white;
-  background: linear-gradient(90deg, #3b82f6, #6366f1);
+  background: linear-gradient(90deg, #465b72, #6b8096);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .editor-upload-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 3px 10px rgba(99, 102, 241, 0.2);
+  box-shadow: 0 3px 10px rgba(91,112,135, 0.2);
 }
 
 .dark .editor-upload-btn {
-  background: linear-gradient(90deg, #2563eb, #4f46e5);
+  background: linear-gradient(90deg, #4f657e, #465b72);
 }
 
 /* ===== Preview ===== */
@@ -419,7 +419,7 @@
 }
 
 .editor-preview-wrap:hover {
-  border-color: #6366f1;
+  border-color: #5b7087;
 }
 
 .dark .editor-preview-wrap {
@@ -427,7 +427,7 @@
 }
 
 .dark .editor-preview-wrap:hover {
-  border-color: #818cf8;
+  border-color: #9fb0c3;
 }
 
 .editor-preview-img {

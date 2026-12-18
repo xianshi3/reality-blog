@@ -22,6 +22,9 @@ export default function ParallaxSection({
   const [isVisible, setIsVisible] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const [mouseOffset, setMouseOffset] = useState({ x: 0, y: 0 });
+  const scrollRafRef = useRef<number | null>(null);
+  const mouseRafRef = useRef<number | null>(null);
+  const pendingMouseRef = useRef<{ x: number; y: number } | null>(null);
   // 首屏大图常见 2–3MB，经 Next 图片优化后按 1920 宽输出 WebP
   const [backgroundSrc, setBackgroundSrc] = useState(() =>
     getOptimizedImageSrc(backgroundImage, 1920)
@@ -40,13 +43,23 @@ export default function ParallaxSection({
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
-  // 滚动监听
+  // 滚动监听：用 requestAnimationFrame 节流，避免每个 scroll 事件都触发重渲染
   useEffect(() => {
     const handleScroll = () => {
-      setOffsetY(window.scrollY);
+      if (scrollRafRef.current !== null) return;
+      scrollRafRef.current = requestAnimationFrame(() => {
+        scrollRafRef.current = null;
+        setOffsetY(window.scrollY);
+      });
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      if (scrollRafRef.current !== null) {
+        cancelAnimationFrame(scrollRafRef.current);
+        scrollRafRef.current = null;
+      }
+    };
   }, []);
 
   // 进入视口时触发动画
@@ -67,28 +80,44 @@ export default function ParallaxSection({
     return () => observer.disconnect();
   }, []);
 
-  // 鼠标移动监听
+  // 鼠标移动监听（rAF 节流，鼠标交互保持顺滑不抖动）
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (isMobile) return;
-    
-    // 直接获取鼠标在容器内的位置
+
     const rect = containerRef.current?.getBoundingClientRect();
     if (!rect) return;
-    
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    
-    setMousePosition({ x, y });
-    
-    // 计算中心偏移量（用于背景效果）
-    const centerX = rect.width / 2;
-    const centerY = rect.height / 2;
-    
-    const offsetX = (x - centerX) / rect.width;
-    const offsetY = (y - centerY) / rect.height;
-    
-    setMouseOffset({ x: offsetX, y: offsetY });
+
+    pendingMouseRef.current = {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+    };
+
+    if (mouseRafRef.current !== null) return;
+    mouseRafRef.current = requestAnimationFrame(() => {
+      mouseRafRef.current = null;
+      const point = pendingMouseRef.current;
+      const latestRect = containerRef.current?.getBoundingClientRect();
+      if (!point || !latestRect) return;
+
+      setMousePosition(point);
+
+      const centerX = latestRect.width / 2;
+      const centerY = latestRect.height / 2;
+      setMouseOffset({
+        x: (point.x - centerX) / latestRect.width,
+        y: (point.y - centerY) / latestRect.height,
+      });
+    });
   };
+
+  useEffect(() => {
+    return () => {
+      if (mouseRafRef.current !== null) {
+        cancelAnimationFrame(mouseRafRef.current);
+        mouseRafRef.current = null;
+      }
+    };
+  }, []);
 
   const handleMouseEnter = () => {
     if (isMobile) return;
@@ -182,7 +211,7 @@ export default function ParallaxSection({
         }}
       >
         <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/50" />
-        <div className="absolute inset-0 bg-gradient-to-tr from-indigo-950/35 via-transparent to-cyan-900/15" />
+        <div className="absolute inset-0 bg-gradient-to-tr from-black/35 via-transparent to-black/20" />
       </div>
       
       {/* 前景内容层 - 添加鼠标交互效果 */}

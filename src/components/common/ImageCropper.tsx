@@ -93,7 +93,7 @@ export default function ImageCropper({ image, aspect, onCrop, onCancel }: ImageC
             step={0.05}
             value={zoom}
             onChange={(e) => setZoom(Number(e.target.value))}
-            className="w-full accent-indigo-500"
+            className="w-full accent-[#5b7087]"
           />
           <div className="flex justify-between text-xs text-gray-400 mt-1">
             <span>缩小</span>
@@ -105,7 +105,7 @@ export default function ImageCropper({ image, aspect, onCrop, onCancel }: ImageC
           <button onClick={onCancel} className="flex-1 py-2 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 font-medium text-sm hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
             取消
           </button>
-          <button onClick={handleConfirm} disabled={cropping} className="flex-1 py-2 rounded-lg bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-medium text-sm hover:from-indigo-600 hover:to-purple-600 transition-all disabled:opacity-60 flex items-center justify-center gap-1">
+          <button onClick={handleConfirm} disabled={cropping} className="flex-1 py-2 rounded-lg bg-gradient-to-r from-[#465b72] to-[#6d8197] text-white font-medium text-sm hover:from-[#3d5065] hover:to-[#5f7388] transition-all disabled:opacity-60 flex items-center justify-center gap-1">
             <FaCheck /> {cropping ? "处理中..." : "确认裁剪"}
           </button>
         </div>

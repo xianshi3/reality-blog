@@ -34,19 +34,19 @@
 }
 
 .image-card-avatar {
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.15);
+  box-shadow: 0 0 0 2px rgba(91,112,135, 0.15);
 }
 
 .dark .image-card-avatar {
-  box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.15);
+  box-shadow: 0 0 0 2px rgba(159,176,195, 0.15);
 }
 
 .image-card-parallax {
-  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.15);
+  box-shadow: 0 0 0 2px rgba(127,148,132, 0.15);
 }
 
 .dark .image-card-parallax {
-  box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.15);
+  box-shadow: 0 0 0 2px rgba(167,184,170, 0.15);
 }
 
 .image-usage-badge {
@@ -60,14 +60,14 @@
   border-radius: 0.3rem;
   font-size: 0.68rem;
   font-weight: 600;
-  background: rgba(99, 102, 241, 0.9);
+  background: rgba(91,112,135, 0.9);
   color: white;
   backdrop-filter: blur(4px);
   z-index: 1;
 }
 
 .image-card-parallax .image-usage-badge {
-  background: rgba(16, 185, 129, 0.9);
+  background: rgba(127,148,132, 0.9);
 }
 
 .image-card img {

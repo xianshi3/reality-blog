@@ -1,29 +1,29 @@
 /* ============================================================
    AI Chat 全屏页 — 与博客全局主题统一
-   （Geist 字体、蓝色→青色渐变、glass 质感、圆角卡片、柔和阴影）
+   （Geist 字体、低饱和雾蓝、克制的玻璃质感、圆角卡片、柔和阴影）
    ============================================================ */
 
 .app {
   /* ---- 设计令牌（对齐 globals.css 站点主题） ---- */
-  --bg-page-1: #f8fafc;
-  --bg-page-2: #e0e7ef;
-  --surface: rgba(255, 255, 255, 0.74);
-  --surface-strong: rgba(255, 255, 255, 0.94);
+  --bg-page-1: #f4f4f1;
+  --bg-page-2: #ecece8;
+  --surface: rgba(255, 255, 255, 0.82);
+  --surface-strong: rgba(255, 255, 255, 0.95);
   --card: #ffffff;
-  --card-glass: rgba(255, 255, 255, 0.65);
-  --border: rgba(100, 116, 139, 0.16);
-  --text-1: #1f2937;
-  --text-2: #4b5563;
-  --text-3: #9ca3af;
-  --accent: #3b82f6;
-  --accent-soft: #06b6d4;
-  --accent-grad: linear-gradient(135deg, #3b82f6 0%, #22d3ee 100%);
-  --accent-glow: rgba(59, 130, 246, 0.35);
-  --ok: #10b981;
-  --danger: #ef4444;
-  --shadow-1: 0 2px 10px rgba(15, 23, 42, 0.05);
-  --shadow-2: 0 12px 32px rgba(15, 23, 42, 0.09);
-  --shadow-3: 0 20px 55px rgba(15, 23, 42, 0.14);
+  --card-glass: rgba(255, 255, 255, 0.68);
+  --border: rgba(28, 25, 23, 0.1);
+  --text-1: #1c1b19;
+  --text-2: #57534e;
+  --text-3: #a8a29e;
+  --accent: #4d637b;
+  --accent-soft: #7b90a4;
+  --accent-grad: linear-gradient(135deg, #465b72 0%, #6d8197 100%);
+  --accent-glow: rgba(77, 99, 123, 0.22);
+  --ok: #7f9484;
+  --danger: #b86b6b;
+  --shadow-1: 0 2px 10px rgba(28, 25, 23, 0.05);
+  --shadow-2: 0 12px 32px rgba(28, 25, 23, 0.09);
+  --shadow-3: 0 20px 55px rgba(28, 25, 23, 0.14);
   --radius-xs: 8px;
   --radius-sm: 12px;
   --radius-md: 16px;
@@ -40,9 +40,9 @@
   display: flex;
   align-items: stretch;
   background:
-    radial-gradient(1100px 720px at 105% -12%, rgba(147, 197, 253, 0.45), transparent 60%),
-    radial-gradient(900px 640px at -8% 108%, rgba(103, 232, 249, 0.35), transparent 55%),
-    radial-gradient(700px 500px at 50% 125%, rgba(165, 180, 252, 0.28), transparent 60%),
+    radial-gradient(1100px 720px at 105% -12%, rgba(168, 162, 158, 0.2), transparent 60%),
+    radial-gradient(900px 640px at -8% 108%, rgba(148, 163, 184, 0.16), transparent 55%),
+    radial-gradient(700px 500px at 50% 125%, rgba(120, 140, 160, 0.12), transparent 60%),
     linear-gradient(155deg, var(--bg-page-1) 0%, var(--bg-page-2) 100%);
   color: var(--text-1);
   font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -52,26 +52,28 @@
 }
 
 :global(.dark) .app {
-  --bg-page-1: #18181b;
-  --bg-page-2: #23272f;
-  --surface: rgba(23, 27, 34, 0.72);
-  --surface-strong: rgba(35, 39, 47, 0.92);
-  --card: #23272f;
-  --card-glass: rgba(35, 39, 47, 0.55);
+  --bg-page-1: #0b0c0f;
+  --bg-page-2: #111318;
+  --surface: rgba(18, 20, 25, 0.82);
+  --surface-strong: rgba(26, 29, 36, 0.94);
+  --card: #16181e;
+  --card-glass: rgba(24, 27, 33, 0.6);
   --border: rgba(255, 255, 255, 0.08);
-  --text-1: #f3f4f6;
-  --text-2: #d1d5db;
-  --text-3: #6b7280;
-  --accent: #60a5fa;
-  --accent-soft: #22d3ee;
-  --accent-glow: rgba(96, 165, 250, 0.4);
-  --shadow-1: 0 2px 10px rgba(0, 0, 0, 0.35);
-  --shadow-2: 0 12px 32px rgba(0, 0, 0, 0.5);
-  --shadow-3: 0 20px 55px rgba(0, 0, 0, 0.6);
+  --text-1: #eef0f3;
+  --text-2: #a3a9b4;
+  --text-3: #6d7380;
+  --accent: #a2b2c4;
+  --accent-soft: #9fb0c0;
+  --accent-glow: rgba(162, 178, 196, 0.24);
+  --ok: #8b9f8e;
+  --danger: #b86b6b;
+  --shadow-1: 0 2px 12px rgba(0, 0, 0, 0.35);
+  --shadow-2: 0 14px 36px rgba(0, 0, 0, 0.5);
+  --shadow-3: 0 22px 58px rgba(0, 0, 0, 0.62);
   background:
-    radial-gradient(1100px 720px at 105% -12%, rgba(37, 99, 235, 0.22), transparent 60%),
-    radial-gradient(900px 640px at -8% 108%, rgba(6, 182, 212, 0.18), transparent 55%),
-    radial-gradient(700px 500px at 50% 125%, rgba(99, 102, 241, 0.16), transparent 60%),
+    radial-gradient(1100px 720px at 105% -12%, rgba(148, 163, 184, 0.07), transparent 60%),
+    radial-gradient(900px 640px at -8% 108%, rgba(120, 138, 158, 0.06), transparent 55%),
+    radial-gradient(700px 500px at 50% 125%, rgba(100, 116, 139, 0.05), transparent 60%),
     linear-gradient(155deg, var(--bg-page-1) 0%, var(--bg-page-2) 100%);
 }
 
@@ -104,7 +106,7 @@
   height: 420px;
   top: -120px;
   right: -80px;
-  background: rgba(96, 165, 250, 0.4);
+  background: rgba(168, 162, 158, 0.16);
 }
 
 .orbB {
@@ -112,7 +114,7 @@
   height: 360px;
   bottom: -120px;
   left: 30%;
-  background: rgba(45, 212, 191, 0.32);
+  background: rgba(148, 163, 184, 0.14);
 }
 
 .orbC {
@@ -120,8 +122,12 @@
   height: 300px;
   top: 40%;
   left: -120px;
-  background: rgba(139, 92, 246, 0.28);
+  background: rgba(120, 140, 160, 0.12);
 }
+
+:global(.dark) .orbA { background: rgba(148, 163, 184, 0.07); }
+:global(.dark) .orbB { background: rgba(120, 138, 158, 0.06); }
+:global(.dark) .orbC { background: rgba(100, 116, 139, 0.05); }
 
 /* ============================================================
    左侧对话栏（桌面常驻 / 移动端抽屉）
@@ -598,7 +604,7 @@
   height: 8px;
   border-radius: 50%;
   background: var(--ok);
-  box-shadow: 0 0 6px rgba(16, 185, 129, 0.6);
+  box-shadow: 0 0 6px rgba(127,148,132, 0.6);
 }
 
 .headerStatus.thinking .statusDot {
@@ -640,7 +646,7 @@
   color: var(--accent);
   border-color: var(--accent);
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(59, 130, 246, 0.16);
+  box-shadow: 0 8px 20px rgba(91,112,135, 0.16);
 }
 
 .headerAction:active { transform: translateY(0) scale(0.97); }
@@ -978,9 +984,9 @@
   display: block;
 }
 
-.codeDots span:nth-child(1) { background: #f87171; }
-.codeDots span:nth-child(2) { background: #fbbf24; }
-.codeDots span:nth-child(3) { background: #34d399; }
+.codeDots span:nth-child(1) { background: #b88a8a; }
+.codeDots span:nth-child(2) { background: #c2b28b; }
+.codeDots span:nth-child(3) { background: #a7b8aa; }
 
 .codeLanguage {
   display: flex;
@@ -1017,8 +1023,8 @@
 }
 
 .copyButton.copied {
-  background: #10b981;
-  border-color: #10b981;
+  background: #7f9484;
+  border-color: #7f9484;
   color: #fff;
 }
 
