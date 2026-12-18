@@ -1,5 +1,3 @@
-"use client";
-
 import ReactMarkdown from "react-markdown";
 import MermaidDiagram from "@/components/common/MermaidDiagram";
 import { getMermaidCode } from "@/lib/markdownText";

@@ -1,5 +1,3 @@
-"use client";
-
 import Link from "next/link";
 import { FiArrowUpRight, FiFileText } from "react-icons/fi";
 import ImageWithLoader from "@/components/common/ImageWithLoader";
@@ -83,6 +81,8 @@ export default function MainContent({
                         loading={index < 3 ? "eager" : "lazy"}
                         priority={index === 0}
                         optimizeWidth={1200}
+                        srcSetWidths={[640, 828, 1080, 1200]}
+                        sizes="(min-width: 1280px) 30vw, (min-width: 700px) 46vw, 100vw"
                       />
                     ) : (
                       <div className="article-cover-placeholder" aria-hidden>

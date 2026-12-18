@@ -2568,3 +2568,53 @@ body {
   }
 }
 
+/* ============================================================
+   轻量 CSS 动效（替代 framer-motion，减少客户端 JS 体积）
+   ============================================================ */
+@keyframes soft-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes toc-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes toc-item-enter {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.search-results-anim {
+  animation: soft-pop 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.search-pop-in {
+  animation: fade-in 0.15s ease-out both;
+}
+.toc-panel-enter {
+  animation: toc-enter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.toc-item-enter {
+  animation: toc-item-enter 0.2s ease-out both;
+}
+

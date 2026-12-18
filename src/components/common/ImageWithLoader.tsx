@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import { FaSpinner } from "react-icons/fa6";
-import { getOptimizedImageSrc } from "@/lib/imageUrl";
+import { getOptimizedImageSrc, getOptimizedImageSrcSet } from "@/lib/imageUrl";
 
 interface ImageWithLoaderProps {
   src: string;
@@ -13,6 +13,10 @@ interface ImageWithLoaderProps {
   hoverable?: boolean;
   /** 传入后经 Next 图片优化接口按该宽度输出（仅 Supabase 图片生效） */
   optimizeWidth?: number;
+  /** 响应式宽度档位：配合 sizes 让浏览器按视口/DPR 选择合适尺寸，减少流量 */
+  srcSetWidths?: number[];
+  /** 响应式 sizes 描述，例如 "(min-width: 1280px) 30vw, 46vw" */
+  sizes?: string;
   /** 首屏关键图片可提高浏览器抓取优先级 */
   priority?: boolean;
 }
@@ -25,6 +29,8 @@ export default function ImageWithLoader({
   loading = "lazy",
   hoverable = false,
   optimizeWidth,
+  srcSetWidths,
+  sizes,
   priority = false,
 }: ImageWithLoaderProps) {
   const [loaded, setLoaded] = useState(false);
@@ -36,6 +42,13 @@ export default function ImageWithLoader({
     ? getOptimizedImageSrc(src, optimizeWidth)
     : src;
   const resolvedSrc = fallbackToOriginal ? src : optimizedSrc;
+
+  const srcSetKey = srcSetWidths?.join(",") ?? "";
+  const optimizedSrcSet =
+    srcSetWidths && srcSetWidths.length > 0
+      ? getOptimizedImageSrcSet(src, srcSetWidths)
+      : undefined;
+  const resolvedSrcSet = fallbackToOriginal ? undefined : optimizedSrcSet;
 
   const handleLoad = useCallback(() => setLoaded(true), []);
 
@@ -53,7 +66,7 @@ export default function ImageWithLoader({
     setLoaded(false);
     setError(false);
     setFallbackToOriginal(false);
-  }, [src, optimizeWidth]);
+  }, [src, optimizeWidth, srcSetKey]);
 
   useEffect(() => {
     if (imgRef.current?.complete) {
@@ -79,6 +92,8 @@ export default function ImageWithLoader({
       <img
         ref={imgRef}
         src={resolvedSrc}
+        srcSet={resolvedSrcSet}
+        sizes={resolvedSrcSet ? sizes : undefined}
         alt={alt}
         onLoad={handleLoad}
         onError={handleError}

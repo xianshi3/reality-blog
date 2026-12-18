@@ -25,7 +25,7 @@ import ReturnHome from '@/components/common/ReturnHome';
 import MobileArticleNav from '@/components/common/MobileArticleNav';
 import TagList from '@/components/article/TagList';
 import ReadingProgress from '@/components/article/ReadingProgress';
-import AIChat from '@/components/chat/AIChat';
+import DynamicAIChat from '@/components/chat/DynamicAIChat';
 import { getProfile } from '@/lib/getProfile';
 import { Suspense } from 'react';
 
@@ -125,7 +125,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
 
     {profile.enable_ai_chat && (
       <Suspense fallback={null}>
-        <AIChat />
+        <DynamicAIChat />
       </Suspense>
     )}
 

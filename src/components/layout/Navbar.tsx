@@ -29,29 +29,41 @@ export default function Navbar({ brandTitle, brandLogo, showAIChat = true }: Nav
   const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const prevScrollRef = useRef(0);
+  const rafRef = useRef<number | null>(null);
 
   useEffect(() => {
     prevScrollRef.current = window.scrollY;
 
+    // 滚动事件在 rAF 内合并处理，避免每帧多次 setState 触发重渲染
     const handleScroll = () => {
-      const current = window.scrollY;
-      const delta = current - prevScrollRef.current;
+      if (rafRef.current !== null) return;
+      rafRef.current = requestAnimationFrame(() => {
+        rafRef.current = null;
+        const current = window.scrollY;
+        const delta = current - prevScrollRef.current;
 
-      setScrolled(current > 8);
+        setScrolled(current > 8);
 
-      if (current <= 0) {
-        setHidden(false);
-      } else if (delta > 5) {
-        setHidden(true);
-      } else if (delta < -5) {
-        setHidden(false);
-      }
+        if (current <= 0) {
+          setHidden(false);
+        } else if (delta > 5) {
+          setHidden(true);
+        } else if (delta < -5) {
+          setHidden(false);
+        }
 
-      prevScrollRef.current = current;
+        prevScrollRef.current = current;
+      });
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+    };
   }, []);
 
   // 路由变化时收起移动端菜单

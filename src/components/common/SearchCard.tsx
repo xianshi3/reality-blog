@@ -2,7 +2,6 @@
 
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
 import { HiOutlineSearch, HiOutlineChevronDown, HiOutlineX, HiOutlineArrowRight } from "react-icons/hi";
 import { parseTags } from "@/lib/parseTags";
 import type { Article } from "@/types/article";
@@ -10,27 +9,6 @@ import type { Article } from "@/types/article";
 interface SearchCardProps {
   articles: Article[];
 }
-
-const containerVariants = {
-  hidden: { opacity: 0, y: -12, scale: 0.98 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    scale: 1,
-    transition: { staggerChildren: 0.03 },
-  },
-  exit: { opacity: 0, y: -8, scale: 0.98 },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, x: -12, scale: 0.95 },
-  visible: {
-    opacity: 1,
-    x: 0,
-    scale: 1,
-    transition: { duration: 0.2, ease: "easeOut" as const },
-  },
-} as const;
 
 export default function SearchCard({ articles }: SearchCardProps) {
   const router = useRouter();
@@ -149,15 +127,10 @@ export default function SearchCard({ articles }: SearchCardProps) {
         <div className="w-full h-px bg-gray-200 dark:bg-gray-800 mb-4" />
 
         <div className="relative">
-          <motion.div
-            className="relative"
-            initial={false}
-            animate={
-              query
-                ? { scale: 1.02, y: -2 }
-                : { scale: 1, y: 0 }
-            }
-            transition={{ duration: 0.2 }}
+          <div
+            className={`relative transition-transform duration-200 ease-out ${
+              query ? "scale-[1.02] -translate-y-0.5" : ""
+            }`}
           >
             <div className="relative">
               <HiOutlineSearch
@@ -187,36 +160,25 @@ export default function SearchCard({ articles }: SearchCardProps) {
                   placeholder:text-transparent
                 "
               />
-              <AnimatePresence>
-                {query && (
-                  <motion.button
-                    initial={{ opacity: 0, scale: 0.7 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.7 }}
-                    transition={{ duration: 0.15, ease: "easeOut" }}
-                    onClick={() => {
-                      setQuery("");
-                      inputRef.current?.focus();
-                    }}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-all duration-150"
-                  >
-                    <HiOutlineX className="w-3.5 h-3.5" />
-                  </motion.button>
-                )}
-              </AnimatePresence>
+              {query && (
+                <button
+                  onClick={() => {
+                    setQuery("");
+                    inputRef.current?.focus();
+                  }}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-all duration-150 search-pop-in"
+                >
+                  <HiOutlineX className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
-          </motion.div>
+          </div>
 
-          <AnimatePresence mode="wait">
-            {showResults && filteredArticles.length > 0 && (
-              <motion.div
+          {showResults && filteredArticles.length > 0 && (
+              <div
                 key="results"
                 ref={listRef}
-                variants={containerVariants}
-                initial="hidden"
-                animate="visible"
-                exit="exit"
-                className="mt-3 space-y-1 overflow-y-auto max-h-72"
+                className="mt-3 space-y-1 overflow-y-auto max-h-72 search-results-anim"
               >
                 <div className="flex items-center gap-2 px-1 mb-2">
                   <div className="flex-1 h-px bg-gradient-to-r from-transparent via-gray-200 dark:via-gray-700 to-transparent" />
@@ -227,9 +189,8 @@ export default function SearchCard({ articles }: SearchCardProps) {
                 </div>
 
                 {filteredArticles.map((article, idx) => (
-                  <motion.div
+                  <div
                     key={article.id}
-                    variants={itemVariants}
                     onClick={() => selectArticle(article)}
                     className={`
                       group relative px-3 py-3 rounded-xl cursor-pointer
@@ -270,33 +231,23 @@ export default function SearchCard({ articles }: SearchCardProps) {
                         `}
                       />
                     </div>
-                  </motion.div>
+                  </div>
                 ))}
-              </motion.div>
+              </div>
             )}
 
             {showResults && filteredArticles.length === 0 && (
-              <motion.div
+              <div
                 key="empty"
-                initial={{ opacity: 0, y: -8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.2 }}
-                className="mt-4 py-10 text-center"
+                className="mt-4 py-10 text-center search-results-anim"
               >
                 <div className="relative inline-flex items-center justify-center w-14 h-14 mb-3">
-                  <motion.div
-                    className="absolute inset-0 rounded-full bg-gray-100 dark:bg-gray-800"
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    transition={{ duration: 0.3, ease: "easeOut" }}
-                  />
+                  <div className="absolute inset-0 rounded-full bg-gray-100 dark:bg-gray-800" />
                   <HiOutlineSearch className="relative w-5 h-5 text-gray-300 dark:text-gray-600" />
                 </div>
                 <p className="text-sm text-gray-400 dark:text-gray-500">无匹配结果</p>
-              </motion.div>
+              </div>
             )}
-          </AnimatePresence>
         </div>
       </div>
     </div>

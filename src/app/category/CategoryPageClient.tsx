@@ -241,6 +241,8 @@ export default function CategoryPageClient({
                           className="art-card-image"
                           wrapperClassName="w-full h-full"
                           optimizeWidth={828}
+                          srcSetWidths={[640, 828, 1080]}
+                          sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw"
                         />
                       </div>
                     ) : (
