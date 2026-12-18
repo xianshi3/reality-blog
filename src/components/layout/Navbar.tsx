@@ -10,7 +10,6 @@ import {
   FiCpu,
   FiMenu,
   FiX,
-  FiTerminal,
 } from "react-icons/fi";
 
 interface NavbarProps {
@@ -24,6 +23,8 @@ interface NavbarProps {
 
 export default function Navbar({ brandTitle, brandLogo, showAIChat = true }: NavbarProps = {}) {
   const title = brandTitle?.trim() || "Reality Blog";
+  const logo = brandLogo?.trim() || "/icon.svg";
+  const isBrandMark = logo === "/icon.svg";
   const pathname = usePathname();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -109,17 +110,28 @@ export default function Navbar({ brandTitle, brandLogo, showAIChat = true }: Nav
           prefetch={false}
           className="group flex items-center gap-2.5"
         >
-          {brandLogo ? (
+          {isBrandMark ? (
+            <>
+              <img
+                src="/icon.svg"
+                alt=""
+                aria-hidden
+                className="h-9 w-9 shrink-0 object-contain transition-transform duration-300 ease-out group-hover:scale-105 dark:hidden"
+              />
+              <img
+                src="/brand/icon-dark.svg"
+                alt=""
+                aria-hidden
+                className="hidden h-9 w-9 shrink-0 object-contain transition-transform duration-300 ease-out group-hover:scale-105 dark:block"
+              />
+            </>
+          ) : (
             <img
-              src={brandLogo}
+              src={logo}
               alt=""
               aria-hidden
-              className="h-9 w-9 shrink-0 rounded-xl object-contain ring-1 ring-black/5 transition-transform duration-300 ease-out group-hover:scale-105 dark:ring-white/10"
+              className="h-9 w-9 shrink-0 object-contain transition-transform duration-300 ease-out group-hover:scale-105"
             />
-          ) : (
-            <span className="nav-logo-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-gray-900 transition-all duration-300 ease-out group-hover:scale-105 dark:text-white">
-              <FiTerminal size={18} strokeWidth={2} />
-            </span>
           )}
           <span className="text-xl font-semibold tracking-tight text-gray-800 dark:text-white [font-family:var(--font-title)] sm:text-2xl">
             {title}

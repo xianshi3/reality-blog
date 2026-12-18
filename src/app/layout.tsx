@@ -59,6 +59,7 @@ export async function generateMetadata(): Promise<Metadata> {
     manifest: "/manifest.webmanifest",
     icons: {
       icon: favicon,
+      apple: "/apple-icon.png",
     },
     openGraph: {
       type: "website",

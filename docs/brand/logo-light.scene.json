@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "title": "logo-light",
+  "size": 1024,
+  "palette": null,
+  "font": "space-grotesk-bold",
+  "background": null,
+  "elements": [
+    {
+      "id": "element-1",
+      "name": "Lockup tile background",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#181A20",
+      "strokeWidth": 2,
+      "type": "rect",
+      "x": 49,
+      "y": 430,
+      "width": 164,
+      "height": 164,
+      "rx": 42.3
+    },
+    {
+      "id": "element-2",
+      "name": "Lockup tile R stem",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#F4F1EA",
+      "strokeWidth": 2,
+      "type": "rect",
+      "x": 87,
+      "y": 465.9,
+      "width": 19.4,
+      "height": 92.3,
+      "rx": 0
+    },
+    {
+      "id": "element-3",
+      "name": "Lockup tile R bowl",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#9DB3C8",
+      "strokeWidth": 2,
+      "type": "ring",
+      "cx": 139.2,
+      "cy": 501.7,
+      "rx": 35.8,
+      "ry": 35.8,
+      "weight": 19.4
+    },
+    {
+      "id": "element-4",
+      "name": "Lockup tile R leg",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#F4F1EA",
+      "strokeWidth": 2,
+      "type": "polygon",
+      "points": [
+        [
+          103.4,
+          522.9
+        ],
+        [
+          130.9,
+          522.9
+        ],
+        [
+          166.1,
+          558.1
+        ],
+        [
+          138.6,
+          558.1
+        ]
+      ]
+    },
+    {
+      "id": "element-5",
+      "name": "Lockup REALITY",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#181A20",
+      "strokeWidth": 2,
+      "type": "text",
+      "text": "REALITY",
+      "font": "space-grotesk-bold",
+      "x": 9.1,
+      "y": 467,
+      "width": 967.9,
+      "height": 90,
+      "tracking": 0
+    },
+    {
+      "id": "element-6",
+      "name": "Lockup BLOG",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#4D637B",
+      "strokeWidth": 2,
+      "type": "text",
+      "text": "BLOG",
+      "font": "space-grotesk-medium",
+      "x": 642,
+      "y": 491.7,
+      "width": 444,
+      "height": 64,
+      "tracking": 0
+    }
+  ]
+}

@@ -143,14 +143,19 @@
   width: 1.8rem;
   height: 1.8rem;
   border-radius: 0.5rem;
-  background: linear-gradient(135deg, #465b72, #6b8096);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  font-size: 0.9rem;
+  display: block;
+  object-fit: contain;
   flex-shrink: 0;
-  box-shadow: 0 2px 8px rgba(91,112,135, 0.25);
+  box-shadow: 0 2px 8px -3px rgba(77, 99, 123, 0.4);
+}
+.admin-sidebar-brand-icon--dark {
+  display: none;
+}
+.dark .admin-sidebar-brand-icon--light {
+  display: none;
+}
+.dark .admin-sidebar-brand-icon--dark {
+  display: block;
 }
 
 .admin-sidebar-close {

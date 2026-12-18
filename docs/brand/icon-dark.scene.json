@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "title": "icon-dark",
+  "size": 512,
+  "palette": null,
+  "font": "space-grotesk-bold",
+  "background": null,
+  "elements": [
+    {
+      "id": "element-1",
+      "name": "Icon dark background",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#F4F1EA",
+      "strokeWidth": 2,
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 512,
+      "rx": 132
+    },
+    {
+      "id": "element-2",
+      "name": "Icon dark R stem",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#181A20",
+      "strokeWidth": 2,
+      "type": "rect",
+      "x": 118.6,
+      "y": 112,
+      "width": 60.6,
+      "height": 288,
+      "rx": 0
+    },
+    {
+      "id": "element-3",
+      "name": "Icon dark R bowl",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#4D637B",
+      "strokeWidth": 2,
+      "type": "ring",
+      "cx": 281.6,
+      "cy": 223.8,
+      "rx": 111.8,
+      "ry": 111.8,
+      "weight": 60.6
+    },
+    {
+      "id": "element-4",
+      "name": "Icon dark R leg",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#181A20",
+      "strokeWidth": 2,
+      "type": "polygon",
+      "points": [
+        [
+          169.8,
+          290.1
+        ],
+        [
+          255.5,
+          290.1
+        ],
+        [
+          365.4,
+          400
+        ],
+        [
+          279.7,
+          400
+        ]
+      ]
+    }
+  ]
+}

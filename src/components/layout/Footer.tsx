@@ -19,13 +19,8 @@ export default function Footer({
           <div>
             <Link href="/" className="site-footer-brand">
               <span className="site-footer-logo" aria-hidden>
-                <svg
-                  width="16" height="16" viewBox="0 0 24 24" fill="none"
-                  stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-                >
-                  <polyline points="4 17 10 11 4 5" />
-                  <line x1="12" y1="19" x2="20" y2="19" />
-                </svg>
+                <img src="/icon.svg" alt="" width={32} height={32} className="logo-for-light" />
+                <img src="/brand/icon-dark.svg" alt="" width={32} height={32} className="logo-for-dark" />
               </span>
               <span>{brand}</span>
             </Link>

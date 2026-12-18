@@ -88,15 +88,19 @@
 .login-brand-icon {
   width: 3rem;
   height: 3rem;
-  border-radius: 0.75rem;
-  background: linear-gradient(135deg, #465b72, #6d8197);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  font-size: 1.4rem;
-  box-shadow: 0 4px 12px rgba(91,112,135, 0.3);
-  animation: login-float 3s ease-in-out infinite;
+  display: block;
+  border-radius: 0.8rem;
+  object-fit: contain;
+  box-shadow: 0 4px 14px -4px rgba(77, 99, 123, 0.35);
+}
+.login-brand-icon--dark {
+  display: none;
+}
+.dark .login-brand-icon--light {
+  display: none;
+}
+.dark .login-brand-icon--dark {
+  display: block;
 }
 
 /* ===== Title ===== */
@@ -358,12 +362,11 @@
   background: linear-gradient(90deg, #5b6f85, #7b8ea2, #93a3b3);
 }
 .login-brand-icon {
-  width: 3.1rem;
-  height: 3.1rem;
-  border-radius: 0.95rem;
-  background: linear-gradient(135deg, #5b7087, #7b8ea2);
-  box-shadow: 0 12px 28px -10px rgba(91,112,135, 0.65);
-  animation: none;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 0.9rem;
+  object-fit: contain;
+  box-shadow: 0 12px 28px -12px rgba(77, 99, 123, 0.55);
 }
 .login-title,
 .dark .login-title {

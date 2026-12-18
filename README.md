@@ -4,10 +4,19 @@
 
 </div>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/poster-dark.png" />
+    <img src="docs/brand/poster-light.png" alt="Reality Blog" width="320" />
+  </picture>
+  <br/>
+  <sub>Brand kit: <a href="docs/brand/README.md">docs/brand</a></sub>
+</p>
+
 <div align="center">
   <br/>
   <br/>
-  <img src="https://img.shields.io/badge/Reality-Blog-6366f1?style=for-the-badge&logoColor=white" alt="Reality Blog" height="40"/>
+  <img src="https://img.shields.io/badge/Reality-Blog-4d637b?style=for-the-badge&logoColor=white" alt="Reality Blog" height="40"/>
   <br/>
   <br/>
 
@@ -33,17 +42,17 @@
   <br/>
 
   <!-- Badges row -->
-  <img src="https://img.shields.io/github/license/xianshi3/Reality-Blog?style=flat-square&color=6366f1" alt="License"/>
+  <img src="https://img.shields.io/github/license/xianshi3/Reality-Blog?style=flat-square&color=4d637b" alt="License"/>
   <img src="https://img.shields.io/github/actions/workflow/status/xianshi3/Reality-Blog/ci.yml?style=flat-square" alt="CI"/>
   <img src="https://img.shields.io/badge/PRs-welcome-22c55e?style=flat-square" alt="PRs Welcome"/>
-  <img src="https://img.shields.io/github/stars/xianshi3/Reality-Blog?style=flat-square&color=6366f1" alt="Stars"/>
-  <img src="https://img.shields.io/github/last-commit/xianshi3/Reality-Blog?style=flat-square&color=6366f1" alt="Last Commit"/>
+  <img src="https://img.shields.io/github/stars/xianshi3/Reality-Blog?style=flat-square&color=4d637b" alt="Stars"/>
+  <img src="https://img.shields.io/github/last-commit/xianshi3/Reality-Blog?style=flat-square&color=4d637b" alt="Last Commit"/>
 
   <br/>
   <br/>
 
   <!-- Live Demo + Deploy -->
-  <a href="https://reality-blog.vercel.app"><img src="https://img.shields.io/badge/Live%20Demo-6366f1?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Demo"/></a>
+  <a href="https://reality-blog.vercel.app"><img src="https://img.shields.io/badge/Live%20Demo-4d637b?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Demo"/></a>
   <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fxianshi3%2Freality-blog&env=NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY,SUPABASE_SERVICE_ROLE_KEY,ADMIN_EMAIL,ZHIPU_API_KEY,NEXT_PUBLIC_SITE_URL&project-name=reality-blog&demo-url=https%3A%2F%2Freality-blog.vercel.app&demo-title=Reality%20Blog&demo-description=A%20modern%20personal%20blog"><img src="https://vercel.com/button" alt="Deploy with Vercel"/></a>
 
   <br/>
@@ -73,9 +82,9 @@
 | <img src="https://img.shields.io/badge/Supabase-3ECF8E?style=flat-square&logo=supabase&logoColor=white"/> 后台管理 | 控制台统计、文章管理（搜索/分页/分类筛选）、图片管理、个人信息设置 |
 | <img src="https://img.shields.io/badge/ZhipuAI-3859FF?style=flat-square&logoColor=white"/> AI 聊天 | 集成智谱 GLM-4-Flash 模型，浮动气泡 + 全屏双模式，流式输出、上下文裁剪与超时保护 |
 | <img src="https://img.shields.io/badge/RAG-10B981?style=flat-square&logo=databricks&logoColor=white"/> AI 知识库 | 博客文章自动建立 RAG 索引：聊天基于文章内容回答并附参考链接，后台 `/admin/ai` 一键重建；支持 BM25 关键词检索与可选向量检索 |
-| <img src="https://img.shields.io/badge/AI_摘要-6366f1?style=flat-square&logoColor=white"/> AI 摘要 | 文章卡片底部一键生成一句话摘要，服务端缓存（文章更新后自动失效），避免重复开销 |
+| <img src="https://img.shields.io/badge/AI_摘要-4d637b?style=flat-square&logoColor=white"/> AI 摘要 | 文章卡片底部一键生成一句话摘要，服务端缓存（文章更新后自动失效），避免重复开销 |
 | <img src="https://img.shields.io/badge/Mermaid-FF3670?style=flat-square&logo=mermaid&logoColor=white"/> 图表 | 文章与 AI 聊天支持 Mermaid 流程图 / 时序图自动渲染，深浅主题适配，失败自动回退代码块 |
-| <img src="https://img.shields.io/badge/dynamic-6366f1?style=flat-square&label=Parallax&labelColor=6366f1&color=6366f1"/> 视差首页 | 动态视差滚动背景 + 鼠标 3D 倾斜交互，支持自定义背景图与标题 |
+| <img src="https://img.shields.io/badge/dynamic-4d637b?style=flat-square&label=Parallax&labelColor=4d637b&color=4d637b"/> 视差首页 | 动态视差滚动背景 + 鼠标 3D 倾斜交互，支持自定义背景图与标题 |
 | <img src="https://img.shields.io/badge/Framer-0055FF?style=flat-square&logo=framer&logoColor=white"/> 动画 | 页面过渡动画、卡片悬停效果、视差滚动、点赞微交互 |
 | <img src="https://img.shields.io/badge/dark_mode-000000?style=flat-square&logo=darkreader&logoColor=white"/> 深色模式 | 系统自动感知 + 手动切换，inline script 防 FOUC，全站适配 |
 | <img src="https://img.shields.io/badge/responsive-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white"/> 响应式 | 桌面 / 平板 / 手机全尺寸适配，移动端侧栏抽屉菜单 |
