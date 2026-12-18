@@ -1326,6 +1326,8 @@
   margin: 0.7rem 0;
   padding-left: 1.45rem;
 }
+.editor-markdown-preview .prose ul { list-style: disc; }
+.editor-markdown-preview .prose ol { list-style: decimal; }
 
 .editor-markdown-preview .prose li {
   margin: 0.28rem 0;

@@ -551,6 +551,8 @@ body::before {
   padding-left: 1.25rem;
   margin: 0.75rem 0;
 }
+.article-content ul { list-style: disc; }
+.article-content ol { list-style: decimal; }
 .article-content li { margin: 0.3rem 0; }
 .article-content li > ul { margin: 0.2rem 0; }
 @media (min-width: 768px) {
@@ -1432,6 +1434,8 @@ body::before {
 .nav-link-active > span:first-child {
   color: var(--accent) !important;
 }
+
+
 /* ---------- 主题切换按钮 ---------- */
 .theme-toggle {
   display: inline-flex;

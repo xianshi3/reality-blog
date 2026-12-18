@@ -74,8 +74,8 @@ Light poster field `#F4F2EE`; dark field `#0B0C0F`; annotation `#6B7580` / `#8B9
   `icon-maskable-512.png`, plus tight-cropped `logo-light.svg` and `logo-dark.svg`
   (viewBox `33 414 958 196`). `public/avatar.png` is the same R mark in a deep-ink circle, replacing
   the old purple avatar.
-- **READMEs** — both `README.md` and `README_EN.md` show a theme-aware poster at the top (light /
-  dark) and link to this kit; badge accents now use Mist Blue `#4d637b` instead of the old indigo.
+- **READMEs** — both `README.md` (English, default) and `README_ZH.md` (简体中文) use a theme-aware
+  horizontal logo at the top, a brand poster in the brand section and Mist Blue `#4d637b` accents.
 
 ## Regenerating
 

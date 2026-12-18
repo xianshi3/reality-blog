@@ -1,15 +1,18 @@
 {
   "name": "reality-blog",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "Reality 的个人技术博客：Next.js 16 + Supabase + AI 聊天 + 视差首页 + 完整后台管理",
+  "description": "A calm, editorial personal blog and AI reading companion built with Next.js 16, Supabase and Zhipu AI.",
   "keywords": [
     "blog",
     "nextjs",
+    "react",
     "supabase",
     "markdown",
     "ai-chat",
-    "typescript"
+    "rag",
+    "typescript",
+    "tailwindcss"
   ],
   "author": "Reality <vm1784257751@foxmail.com> (https://github.com/xianshi3)",
   "license": "MIT",

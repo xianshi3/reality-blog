@@ -1033,6 +1033,13 @@
   padding-left: 1.45rem;
 }
 
+.markdown ul { list-style: disc; }
+.markdown ol { list-style: decimal; }
+
+.markdown li {
+  padding-left: 0.12rem;
+}
+
 .markdown li {
   margin: 0.28rem 0;
 }
