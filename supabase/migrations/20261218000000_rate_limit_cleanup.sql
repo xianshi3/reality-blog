@@ -1,6 +1,17 @@
--- 限流表清理：避免长期运行 / 伪造 IP 导致 rate_limits 无限增长
--- 同时与 schema.sql 中的定义保持同步（可重复执行）
+-- 限流表、跨实例限流函数与过期记录清理
+-- 与 schema.sql 保持一致，可重复执行；同时兼容尚未创建 rate_limits 表的旧部署
 
+CREATE TABLE IF NOT EXISTS public.rate_limits (
+  key text NOT NULL,
+  hits integer NOT NULL DEFAULT 0,
+  window_start bigint NOT NULL,
+  CONSTRAINT rate_limits_pkey PRIMARY KEY (key)
+);
+
+ALTER TABLE public.rate_limits ENABLE ROW LEVEL SECURITY;
+-- 不开放任何策略：仅服务端 service role 通过下方 RPC 访问
+
+-- 按窗口清理过期计数，避免长期运行 / 伪造 IP 导致表无限增长
 CREATE INDEX IF NOT EXISTS rate_limits_window_start_idx
   ON public.rate_limits (window_start);
 
