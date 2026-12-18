@@ -78,6 +78,7 @@ export default async function Home({
         parallaxImage={profile.parallax_image_url || "/parallax-bg.png"}
         parallaxTitle={profile.parallax_title ?? ""}
         parallaxSubtitle={profile.parallax_subtitle ?? ""}
+        showAIChat={profile.enable_ai_chat}
       />
 
       {/* 主体区域：桌面端为「左侧栏 + 文章 + 右侧栏」三栏并排；

@@ -122,6 +122,10 @@ CREATE TABLE IF NOT EXISTS public.rate_limits (
 ALTER TABLE public.rate_limits ENABLE ROW LEVEL SECURITY;
 -- 不开放任何策略：仅服务端 service role 通过下方 RPC 访问
 
+-- 按窗口清理过期计数，避免长期运行 / 伪造 IP 导致表无限增长
+CREATE INDEX IF NOT EXISTS rate_limits_window_start_idx
+  ON public.rate_limits (window_start);
+
 -- 原子校验并计数：窗口过期则重置为 1，否则 +1；返回是否在限额内
 CREATE OR REPLACE FUNCTION public.rate_limit_check(p_key text, p_window_ms bigint, p_max integer)
 RETURNS boolean
@@ -133,6 +137,9 @@ DECLARE
   v_now bigint := (extract(epoch from clock_timestamp()) * 1000)::bigint;
   v_hits integer;
 BEGIN
+  -- 顺手清理 24 小时前的过期记录（有索引，代价很低）
+  DELETE FROM public.rate_limits WHERE window_start < v_now - 86400000;
+
   UPDATE public.rate_limits
   SET hits = CASE WHEN window_start + p_window_ms <= v_now THEN 1 ELSE hits + 1 END,
       window_start = CASE WHEN window_start + p_window_ms <= v_now THEN v_now ELSE window_start END

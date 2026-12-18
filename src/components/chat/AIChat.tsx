@@ -7,10 +7,45 @@ import MermaidDiagram from "@/components/common/MermaidDiagram";
 import { getMermaidCode } from "@/lib/markdownText";
 import { chatRemarkPlugins, chatRehypePlugins } from "@/lib/markdownPlugins";
 import { Message } from "@/types/message";
+import { buildChatRequestMessages, readApiError, CHAT_MAX_INPUT_CHARS } from "@/lib/chat";
 import { HiOutlineSparkles } from "react-icons/hi";
 import { IoSend, IoStop } from "react-icons/io5";
 import { RiRobot2Line, RiUserLine } from "react-icons/ri";
 import { IoClose, IoExpand } from "react-icons/io5";
+
+const STORAGE_KEY = "ai-chat-messages";
+
+function readSavedMessages(): Message[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return buildChatRequestMessages(
+      (parsed as Array<{ role?: unknown; content?: unknown }>).filter(
+        (item): item is { role: string; content: string } =>
+          !!item &&
+          typeof item === "object" &&
+          typeof item.role === "string" &&
+          typeof item.content === "string"
+      )
+    );
+  } catch {
+    return [];
+  }
+}
+
+function saveMessages(messages: Message[]) {
+  try {
+    if (messages.length > 0) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
+    } else {
+      localStorage.removeItem(STORAGE_KEY);
+    }
+  } catch {
+    // 隐私模式或配额不足时忽略存储失败
+  }
+}
 
 const AVATAR = {
   user: (
@@ -131,8 +166,12 @@ const ChatInput = ({
         className="flex-1 bg-transparent border-0 outline-none text-sm text-[#1f2937] dark:text-[#f3f4f6] placeholder-[#9ca3af] dark:placeholder-[#6b7280]"
         placeholder="输入消息..."
         value={value}
+        maxLength={CHAT_MAX_INPUT_CHARS}
         onChange={(e) => onChange(e.target.value)}
-        onKeyDown={(e) => e.key === "Enter" && !loading && onSend()}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return;
+          if (e.key === "Enter" && !loading) onSend();
+        }}
         disabled={loading}
       />
     </div>
@@ -165,6 +204,7 @@ export default function AIChat() {
   const [isVisible, setIsVisible] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -212,39 +252,14 @@ export default function AIChat() {
   }, [open, isDesktop]);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const messagesParam = params.get('messages');
-    if (messagesParam) {
-      try {
-        const parsedMessages = JSON.parse(messagesParam);
-        setMessages(parsedMessages);
-        const url = new URL(window.location.href);
-        url.searchParams.delete('messages');
-        window.history.replaceState({}, '', url.toString());
-      } catch (error) {
-        console.error('Failed to parse messages from URL:', error);
-      }
-    }
+    setMessages(readSavedMessages());
+    setLoaded(true);
   }, []);
 
   useEffect(() => {
-    const savedMessages = localStorage.getItem('ai-chat-messages');
-    if (savedMessages) {
-      try {
-        setMessages(JSON.parse(savedMessages));
-      } catch (error) {
-        console.error('Failed to parse saved messages:', error);
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    if (messages.length > 0) {
-      localStorage.setItem('ai-chat-messages', JSON.stringify(messages));
-    } else {
-      localStorage.removeItem('ai-chat-messages');
-    }
-  }, [messages]);
+    if (!loaded) return;
+    saveMessages(messages);
+  }, [loaded, messages]);
 
   useEffect(() => {
     if (messages.length > 0) {
@@ -309,13 +324,22 @@ export default function AIChat() {
       abortRef.current.abort();
       abortRef.current = null;
     }
+    // 停止时如果还没有收到任何内容，移除空的助手占位，避免污染历史
+    setMessages(prev => {
+      const last = prev[prev.length - 1];
+      if (last?.role === "assistant" && last.content.trim() === "") {
+        return prev.slice(0, -1);
+      }
+      return prev;
+    });
     setLoading(false);
   }, []);
 
   const handleSend = useCallback(async () => {
-    if (!input.trim() || loading) return;
+    const content = input.trim();
+    if (!content || loading) return;
 
-    const userMessage: Message = { role: "user", content: input };
+    const userMessage: Message = { role: "user", content };
     const newMessages = [...messages, userMessage];
 
     setMessages(newMessages);
@@ -325,23 +349,38 @@ export default function AIChat() {
 
     const abortController = new AbortController();
     abortRef.current = abortController;
+    let assistantAdded = false;
+
+    const removeEmptyAssistant = () => {
+      setMessages(prev => {
+        const last = prev[prev.length - 1];
+        if (last?.role === "assistant" && last.content.trim() === "") {
+          return prev.slice(0, -1);
+        }
+        return prev;
+      });
+    };
 
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: newMessages }),
+        // 只发送裁剪后的最近上下文，避免长对话触发服务端上限
+        body: JSON.stringify({ messages: buildChatRequestMessages(newMessages) }),
         signal: abortController.signal,
       });
 
-      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      if (!res.ok) {
+        throw new Error(await readApiError(res));
+      }
 
       const reader = res.body?.getReader();
-      if (!reader) throw new Error("No response body");
+      if (!reader) throw new Error("响应为空，请重试");
 
       const decoder = new TextDecoder();
       let assistantMessage = "";
 
+      assistantAdded = true;
       setMessages(prev => [...prev, { role: "assistant", content: "" }]);
 
       while (true) {
@@ -349,6 +388,7 @@ export default function AIChat() {
         if (done) break;
 
         const text = decoder.decode(value, { stream: true });
+        if (!text) continue;
         assistantMessage += text;
 
         setMessages(prev => {
@@ -357,13 +397,42 @@ export default function AIChat() {
           return newMsgs;
         });
       }
+
+      // flush 解码器，避免末尾多字节字符被截断
+      const tail = decoder.decode();
+      if (tail) {
+        assistantMessage += tail;
+        setMessages(prev => {
+          const newMsgs = [...prev];
+          newMsgs[newMsgs.length - 1] = { role: "assistant", content: assistantMessage };
+          return newMsgs;
+        });
+      }
+
+      if (!assistantMessage.trim()) {
+        removeEmptyAssistant();
+        setError("AI 没有返回内容，请重试");
+      }
     } catch (error: any) {
-      if (error.name === 'AbortError') {
+      if (error?.name === "AbortError" || abortController.signal.aborted) {
+        removeEmptyAssistant();
         return;
       }
       console.error("Chat error:", error);
-      setError("AI 服务异常，请稍后再试");
-      setMessages(prev => prev.slice(0, -1));
+      setError(error instanceof Error && error.message ? error.message : "AI 服务异常，请稍后再试");
+      if (assistantAdded) {
+        removeEmptyAssistant();
+      } else {
+        // 请求失败时撤回本轮用户消息并还原输入框，避免用户输入丢失
+        setMessages(prev => {
+          const last = prev[prev.length - 1];
+          if (last?.role === "user" && last.content === content) {
+            return prev.slice(0, -1);
+          }
+          return prev;
+        });
+        setInput(content);
+      }
     } finally {
       setLoading(false);
       abortRef.current = null;
@@ -371,16 +440,24 @@ export default function AIChat() {
   }, [input, loading, messages]);
 
   const handleFullscreen = useCallback(() => {
-    localStorage.setItem('ai-chat-messages', JSON.stringify(messages));
-    const queryParams = new URLSearchParams();
-    queryParams.set("messages", JSON.stringify(messages));
-    router.push(`/ai-chat/fullscreen?${queryParams.toString()}`);
+    // 用 sessionStorage 交接消息，不再把整段对话塞进 URL（避免泄露到历史/日志）
+    const payload = JSON.stringify(messages);
+    try {
+      sessionStorage.setItem("ai-chat-handoff", payload);
+    } catch {
+      try {
+        localStorage.setItem("ai-chat-handoff", payload);
+      } catch {
+        // 存储不可用时至少保留当前浮窗会话
+      }
+    }
+    router.push("/ai-chat/fullscreen");
     setOpen(false);
   }, [messages, router]);
 
   const handleClear = useCallback(() => {
     setMessages([]);
-    localStorage.removeItem('ai-chat-messages');
+    saveMessages([]);
     setShowClearConfirm(false);
   }, []);
 

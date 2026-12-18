@@ -16,7 +16,7 @@ type RehypePlugins = NonNullable<
   React.ComponentProps<typeof ReactMarkdown>["rehypePlugins"]
 >;
 
-/** 完整插件集：博客文章页、全屏 AI 聊天页 */
+/** 完整插件集：博客文章页（信任管理员编写的内容，允许原始 HTML） */
 export const articleRemarkPlugins: RemarkPlugins = [remarkGfm, remarkBreaks, remarkMath];
 export const articleRehypePlugins: RehypePlugins = [
   rehypeRaw,
@@ -26,8 +26,13 @@ export const articleRehypePlugins: RehypePlugins = [
   [rehypeHighlight, { plainText: ["mermaid"] }],
 ];
 
-/** 轻量插件集：AI 浮窗消息气泡 */
-export const chatRemarkPlugins: RemarkPlugins = [remarkGfm];
+/**
+ * AI 聊天插件集（浮窗 + 全屏共用）。
+ * 不包含 rehypeRaw：AI 输出与可被外部构造的消息都属于不可信内容，
+ * 不能把其中的原始 HTML 直接渲染进页面。
+ */
+export const chatRemarkPlugins: RemarkPlugins = [remarkGfm, remarkBreaks, remarkMath];
 export const chatRehypePlugins: RehypePlugins = [
+  rehypeKatex,
   [rehypeHighlight, { plainText: ["mermaid"] }],
 ];

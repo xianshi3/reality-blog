@@ -60,7 +60,26 @@ export async function isRateLimited(key: string, windowMs: number, max: number):
   return isRateLimitedInMemory(key, windowMs, max);
 }
 
-/** 从请求头解析客户端 IP（取 x-forwarded-for 第一段） */
+/**
+ * 从请求头解析客户端 IP。
+ *
+ * 站点在 Cloudflare 后面时优先取 CF 写入的 `cf-connecting-ip`；
+ * 退而取 `x-forwarded-for` 的**最后一段**（Cloudflare 会把真实客户端 IP 追加到
+ * 客户端自带的伪造头之后，取第一段会被任意伪造绕过限流）。
+ */
 export function getClientIp(req: Request): string {
-  return (req.headers.get("x-forwarded-for") ?? "unknown").split(",")[0].trim();
+  const cfIp = req.headers.get("cf-connecting-ip")?.trim();
+  if (cfIp) return cfIp;
+
+  const forwarded = req.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const parts = forwarded
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    if (parts.length > 0) return parts[parts.length - 1];
+  }
+
+  const realIp = req.headers.get("x-real-ip")?.trim();
+  return realIp || "unknown";
 }

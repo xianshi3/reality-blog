@@ -13,24 +13,6 @@ interface ArticleCardFooterProps {
 
 type Status = "idle" | "loading" | "done" | "error";
 
-const STORAGE_PREFIX = "ai-summary:";
-
-function readCache(articleId: string): string | null {
-  try {
-    return localStorage.getItem(STORAGE_PREFIX + articleId);
-  } catch {
-    return null;
-  }
-}
-
-function writeCache(articleId: string, summary: string) {
-  try {
-    localStorage.setItem(STORAGE_PREFIX + articleId, summary);
-  } catch {
-    // 忽略存储失败（隐私模式等）
-  }
-}
-
 function formatDate(date?: string): string {
     if (!date) return "未知日期";
     const d = new Date(date);
@@ -44,7 +26,8 @@ function formatDate(date?: string): string {
 
 /**
  * 文章卡片底部信息栏：日期 + AI 摘要触发 + 阅读图标。
- * AI 摘要结果在服务端与浏览器本地各缓存一份，重复点击零开销。
+ * AI 摘要结果在服务端缓存（articles.ai_summary，所有访客共享，文章更新后自动失效），
+ * 点击按钮按需请求即可，不再用浏览器本地缓存，避免文章修改后显示旧摘要。
  */
 export default function ArticleCardFooter({
   articleId,
@@ -69,22 +52,23 @@ export default function ArticleCardFooter({
         return;
       }
 
-      const cached = readCache(articleId);
-      if (cached) {
-        setSummary(cached);
-        setStatus("done");
-        setExpanded(true);
-        return;
-      }
-
       setStatus("loading");
       setError("");
       try {
-        const res = await fetch(`/api/article/${articleId}/summary`, { method: "POST" });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "生成失败");
+        const res = await fetch(`/api/article/${articleId}/summary`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        });
+        let data: { summary?: string; error?: string } | null = null;
+        try {
+          data = await res.json();
+        } catch {
+          // 非 JSON 响应按通用错误处理
+        }
+        if (!res.ok) throw new Error(data?.error || "生成失败");
+        if (!data?.summary) throw new Error("生成失败，请稍后再试");
         setSummary(data.summary);
-        writeCache(articleId, data.summary);
         setStatus("done");
         setExpanded(true);
       } catch (err) {

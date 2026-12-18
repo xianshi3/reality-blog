@@ -32,6 +32,7 @@ export default async function CategoryPage() {
       articles={articles}
       brandTitle={profile.site_title}
       brandLogo={profile.site_logo}
+      showAIChat={profile.enable_ai_chat}
     />
   );
 }

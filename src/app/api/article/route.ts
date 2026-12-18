@@ -35,6 +35,20 @@ export async function PUT(req: Request) {
       return NextResponse.json({ error: 'Missing id' }, { status: 400 });
     }
 
+    // 标题或正文变化后，旧的 AI 一句话摘要不再对应当前内容：清空缓存以便按需重新生成
+    // （单独 best-effort 更新，兼容尚未执行 ai_summary 字段迁移的数据库）
+    let shouldClearAiSummary = false;
+    if ('title' in updateData || 'content' in updateData) {
+      const { data: existing } = await supabase
+        .from('articles')
+        .select('title, content')
+        .eq('id', id)
+        .maybeSingle();
+      const titleChanged = updateData.title !== undefined && updateData.title !== existing?.title;
+      const contentChanged = updateData.content !== undefined && updateData.content !== existing?.content;
+      shouldClearAiSummary = !existing || titleChanged || contentChanged;
+    }
+
     const { data, error } = await supabase
       .from('articles')
       .update(updateData)
@@ -43,6 +57,15 @@ export async function PUT(req: Request) {
       .single();
 
     if (error) throw error;
+
+    if (shouldClearAiSummary) {
+      try {
+        await supabase.from('articles').update({ ai_summary: null }).eq('id', id);
+      } catch {
+        // 忽略：旧数据库可能还没有 ai_summary 字段
+      }
+    }
+
     return NextResponse.json(data);
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });

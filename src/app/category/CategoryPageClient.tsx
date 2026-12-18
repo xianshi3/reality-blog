@@ -16,12 +16,14 @@ interface Props {
   articles: Article[];
   brandTitle?: string;
   brandLogo?: string;
+  showAIChat?: boolean;
 }
 
 export default function CategoryPageClient({
   articles,
   brandTitle,
   brandLogo,
+  showAIChat = true,
 }: Props) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -141,7 +143,7 @@ export default function CategoryPageClient({
 
   return (
     <div className="category-page-container">
-      <Navbar brandTitle={brandTitle} brandLogo={brandLogo} />
+      <Navbar brandTitle={brandTitle} brandLogo={brandLogo} showAIChat={showAIChat} />
 
       <section className="category-hero">
         <h1>分类浏览</h1>

@@ -12,6 +12,8 @@ interface HeaderProps {
   parallaxTitle?: string;
   /** 视差副标题 */
   parallaxSubtitle?: string;
+  /** 后台是否开启 AI 聊天（关闭后隐藏导航入口） */
+  showAIChat?: boolean;
 }
 
 /**
@@ -24,11 +26,12 @@ export default function Header({
   parallaxImage = "/parallax-bg.png",
   parallaxTitle = "Reality Blog",
   parallaxSubtitle = "探索技术与世界的边界",
+  showAIChat = true,
 }: HeaderProps) {
   return (
     <>
       {/* 固定顶部导航栏 */}
-      <Navbar brandTitle={siteTitle} brandLogo={siteLogo} />
+      <Navbar brandTitle={siteTitle} brandLogo={siteLogo} showAIChat={showAIChat} />
 
       {/* 视差大图（Hero）
           导航栏是 fixed 固定在页面顶部，会悬浮遮住最上方的内容，

@@ -17,9 +17,11 @@ interface NavbarProps {
   brandTitle?: string;
   /** 站点 Logo 图片地址，留空显示默认终端图标 */
   brandLogo?: string;
+  /** 后台是否开启 AI 聊天（关闭后隐藏全屏入口） */
+  showAIChat?: boolean;
 }
 
-export default function Navbar({ brandTitle, brandLogo }: NavbarProps = {}) {
+export default function Navbar({ brandTitle, brandLogo, showAIChat = true }: NavbarProps = {}) {
   const title = brandTitle?.trim() || "Reality Blog";
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -53,7 +55,9 @@ export default function Navbar({ brandTitle, brandLogo }: NavbarProps = {}) {
   const navItems = [
     { label: "首页", href: "/", icon: <FiCompass size={16} /> },
     { label: "分类", href: "/category", icon: <FiFolder size={16} /> },
-    { label: "AI Chat", href: "/ai-chat/fullscreen", icon: <FiCpu size={16} /> },
+    ...(showAIChat
+      ? [{ label: "AI Chat", href: "/ai-chat/fullscreen", icon: <FiCpu size={16} /> }]
+      : []),
   ];
 
   return (
