@@ -1,7 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { getOptimizedImageSrc } from "@/lib/imageUrl";
+import { getOptimizedImageSrc, getOptimizedImageSrcSet } from "@/lib/imageUrl";
+
+/**
+ * 视差大图的响应式宽度档位（必须命中 next.config 允许的 deviceSizes/imageSizes）。
+ * 原来固定用 w=1920：在 2x 屏或 2560 宽屏上被放大，肉眼明显发糊。
+ * 1200 覆盖手机，1920 常规桌面，2048/3840 覆盖高分屏与超宽屏。
+ */
+const PARALLAX_WIDTHS = [1200, 1920, 2048, 3840];
+const PARALLAX_WIDTH = 1920;
 
 interface ParallaxSectionProps {
   backgroundImage: string;
@@ -22,14 +30,15 @@ export default function ParallaxSection({
   const [isVisible, setIsVisible] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const [mouseOffset, setMouseOffset] = useState({ x: 0, y: 0 });
-  // 首屏大图常见 2–3MB，经 Next 图片优化后按 1920 宽输出 WebP
-  const [backgroundSrc, setBackgroundSrc] = useState(() =>
-    getOptimizedImageSrc(backgroundImage, 1920)
-  );
-
-  useEffect(() => {
-    setBackgroundSrc(getOptimizedImageSrc(backgroundImage, 1920));
-  }, [backgroundImage]);
+  // 首屏大图常见 2–3MB，经 Next 图片优化输出 WebP，并按屏幕选择合适宽度（见 PARALLAX_WIDTHS）
+  // 记录优化接口失败的源图地址，失败后回退原图；源图变化时自动恢复优化地址
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const fallbackToOriginal = failedSrc === backgroundImage;
+  const optimizedSrc = getOptimizedImageSrc(backgroundImage, PARALLAX_WIDTH);
+  const backgroundSrc = fallbackToOriginal ? backgroundImage : optimizedSrc;
+  const backgroundSrcSet = fallbackToOriginal
+    ? undefined
+    : getOptimizedImageSrcSet(backgroundImage, PARALLAX_WIDTHS);
 
   // 判断是否为移动端
   useEffect(() => {
@@ -151,6 +160,8 @@ export default function ParallaxSection({
       >
         <img
           src={backgroundSrc}
+          srcSet={backgroundSrcSet}
+          sizes="100vw"
           alt=""
           aria-hidden
           className="h-full w-full object-cover object-center"
@@ -159,8 +170,8 @@ export default function ParallaxSection({
           fetchPriority="high"
           onError={() => {
             // 优化接口失败时回退原图
-            if (backgroundSrc !== backgroundImage) {
-              setBackgroundSrc(backgroundImage);
+            if (!fallbackToOriginal && optimizedSrc !== backgroundImage) {
+              setFailedSrc(backgroundImage);
             }
           }}
         />
