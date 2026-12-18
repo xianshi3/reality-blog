@@ -12,17 +12,26 @@ export default function ReturnHome() {
 
   useEffect(() => {
     let lastScrollY = 0;
+    let hiddenState = false;
+    let rafId: number | null = null;
     function onScroll() {
-      const currentScrollY = window.scrollY;
-      if (currentScrollY > lastScrollY && currentScrollY > 50) {
-        setHidden(true);
-      } else {
-        setHidden(false);
-      }
-      lastScrollY = currentScrollY;
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        const currentScrollY = window.scrollY;
+        const nextHidden = currentScrollY > lastScrollY && currentScrollY > 50;
+        if (nextHidden !== hiddenState) {
+          hiddenState = nextHidden;
+          setHidden(nextHidden);
+        }
+        lastScrollY = currentScrollY;
+      });
     }
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (rafId !== null) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   function onPointerDown(e: React.PointerEvent) {

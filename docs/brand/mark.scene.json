@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "title": "mark",
+  "size": 1024,
+  "palette": null,
+  "font": "space-grotesk-bold",
+  "background": null,
+  "elements": [
+    {
+      "id": "element-1",
+      "name": "Mark R stem",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#F4F1EA",
+      "strokeWidth": 2,
+      "type": "rect",
+      "x": 207,
+      "y": 192.3,
+      "width": 134.5,
+      "height": 639.4,
+      "rx": 0
+    },
+    {
+      "id": "element-2",
+      "name": "Mark R bowl",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#9DB3C8",
+      "strokeWidth": 2,
+      "type": "ring",
+      "cx": 568.8,
+      "cy": 440.5,
+      "rx": 248.2,
+      "ry": 248.2,
+      "weight": 134.5
+    },
+    {
+      "id": "element-3",
+      "name": "Mark R leg",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#F4F1EA",
+      "strokeWidth": 2,
+      "type": "polygon",
+      "points": [
+        [
+          320.6,
+          587.7
+        ],
+        [
+          510.9,
+          587.7
+        ],
+        [
+          754.9,
+          831.7
+        ],
+        [
+          564.6,
+          831.7
+        ]
+      ]
+    }
+  ]
+}

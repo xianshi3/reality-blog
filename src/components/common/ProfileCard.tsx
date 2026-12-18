@@ -1,6 +1,3 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import ImageWithLoader from "@/components/common/ImageWithLoader";
 import {
   FaUser,
@@ -20,44 +17,25 @@ interface SocialLink {
 
 /**
  * 个人资料卡片（首页右侧栏）
- * 展示头像、昵称、职位与社交链接，数据来自 /api/profile。
- * 留空的社交链接不会渲染，卡片样式与侧栏其它卡片保持一致。
+ * 服务端直接渲染，资料由首页服务端传入，无需客户端再次请求。
  */
 export default function ProfileCard({
   className,
-  profile: initialProfile,
+  profile: p,
+  articleCount,
 }: {
   className?: string;
   profile?: Profile | null;
+  /** 全站文章总数（可选，用于展示发布数量） */
+  articleCount?: number;
 }) {
-  const [profile, setProfile] = useState<Profile | null>(initialProfile ?? null);
-
-  useEffect(() => {
-    // 服务端已传入资料时不再额外请求 /api/profile
-    if (initialProfile) {
-      setProfile(initialProfile);
-      return;
-    }
-
-    fetch("/api/profile")
-      .then((res) => res.json())
-      .then((data) => {
-        if (!data.error) setProfile(data);
-      })
-      .catch(() => {
-        // 资料加载失败时保持占位，不影响页面其余部分
-      });
-  }, [initialProfile]);
-
-  const p = profile;
-
   const socialLinks: SocialLink[] = p
     ? [
         { href: p.github_url?.trim() ?? "", label: "GitHub", Icon: FaGithub, external: true },
-        { href: p.twitter_url?.trim() ?? "", label: "X (Twitter)", Icon: FaXTwitter, external: true },
+        { href: p.twitter_url?.trim() ?? "", label: "X", Icon: FaXTwitter, external: true },
         { href: p.zhihu_url?.trim() ?? "", label: "知乎", Icon: SiZhihu, external: true },
         { href: p.juejin_url?.trim() ?? "", label: "掘金", Icon: SiJuejin, external: true },
-        { href: p.bilibili_url?.trim() ?? "", label: "Bilibili", Icon: SiBilibili, external: true },
+        { href: p.bilibili_url?.trim() ?? "", label: "B站", Icon: SiBilibili, external: true },
         {
           href: p.email?.trim() ? `mailto:${p.email.trim()}` : "",
           label: "邮箱",
@@ -67,67 +45,92 @@ export default function ProfileCard({
       ].filter((link) => link.href)
     : [];
 
+  const name = p?.name?.trim() || "Reality";
+  const title = p?.title?.trim() || "Full Stack Developer";
+  const hasSocials = socialLinks.length > 0;
+  const hasOddSocials = socialLinks.length % 2 === 1;
+
   return (
-    <div
-      className={`
-        flex flex-col items-center rounded-2xl border border-gray-100 bg-white p-5 text-center
-        shadow-lg transition-all duration-300 ease-in-out
-        hover:-translate-y-1 hover:scale-[1.02] hover:shadow-xl
-        dark:border-gray-800 dark:bg-[#23272f] sm:p-6
-        ${className ?? ""}
-      `}
-    >
-      {/* 头像：方形（rounded-xl 圆角），与网站卡片风格保持一致 */}
-      <div className="group">
-        {p?.avatar_url ? (
-          <ImageWithLoader
-            src={p.avatar_url}
-            alt="头像"
-            wrapperClassName="h-24 w-24 rounded-xl"
-            className="h-24 w-24 rounded-xl object-cover ring-2 ring-gray-100 transition-transform duration-300 group-hover:scale-[1.03] dark:ring-white/10"
-            optimizeWidth={256}
-          />
-        ) : (
-          <div className="flex h-24 w-24 items-center justify-center rounded-xl bg-gray-100 ring-2 ring-gray-100 transition-transform duration-300 group-hover:scale-[1.03] dark:bg-gray-800 dark:ring-white/10">
-            <FaUser className="h-8 w-8 text-gray-400" />
-          </div>
-        )}
+    <div className={`side-card ${className ?? ""}`}>
+      {/* 顶部氛围横幅：低饱和雾蓝灰 + 细点阵 */}
+      <div className="relative h-16 w-full overflow-hidden bg-gradient-to-br from-[#e5eaef] via-[#f1f2f0] to-[#dde4ea] dark:from-[#222a34] dark:via-[#1c2027] dark:to-[#28303a]">
+        <div className="absolute -right-6 -top-8 h-24 w-24 rounded-full bg-[#566b82]/15 blur-2xl" />
+        <div className="absolute -bottom-8 left-3 h-16 w-16 rounded-full bg-white/50 blur-xl dark:bg-white/[0.05]" />
+        <div className="absolute inset-0 opacity-40 [background-image:radial-gradient(rgba(91,112,135,0.28)_1px,transparent_1px)] [background-size:12px_12px]" />
+        <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-white/60 to-transparent dark:via-white/10" />
       </div>
 
-      {/* 昵称 */}
-      <h1 className="mt-4 text-lg font-semibold text-gray-900 dark:text-white">
-        {p?.name || "Reality"}
-      </h1>
+      <div className="px-5 pb-5">
+        {/* 头像：叠在横幅下沿 */}
+        <div className="group relative mx-auto -mt-10 h-20 w-20">
+          {p?.avatar_url ? (
+            <ImageWithLoader
+              src={p.avatar_url}
+              alt={name}
+              wrapperClassName="h-20 w-20 rounded-2xl shadow-lg ring-4 ring-white dark:ring-[#1b1e25]"
+              className="h-20 w-20 rounded-2xl object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+              optimizeWidth={256}
+            />
+          ) : (
+            <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-gray-100 shadow-lg ring-4 ring-white transition-transform duration-300 group-hover:scale-[1.03] dark:bg-[#262b34] dark:ring-[#1b1e25]">
+              <FaUser className="h-7 w-7 text-gray-400" />
+            </div>
+          )}
+          <span
+            aria-hidden
+            className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-[#6f9481] dark:border-[#23272f]"
+          />
+        </div>
 
-      {/* 职位 */}
-      <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
-        {p?.title || "Full Stack Developer"}
-      </p>
+        {/* 昵称与职位 */}
+        <div className="mt-3 text-center">
+          <h1 className="truncate text-base font-semibold tracking-tight text-gray-900 dark:text-white">
+            {name}
+          </h1>
+          <p className="mt-0.5 truncate text-xs text-gray-500 dark:text-gray-400">
+            {title}
+          </p>
+          {typeof articleCount === "number" && articleCount > 0 && (
+            <span className="mt-2 inline-flex items-center rounded-full bg-gray-100/90 px-2.5 py-0.5 text-[10px] text-gray-500 dark:bg-white/[0.05] dark:text-gray-400">
+              已发布 {articleCount} 篇文章
+            </span>
+          )}
+        </div>
 
-      {/* 分隔线 */}
-      <div className="my-4 h-px w-full bg-gray-200 dark:bg-gray-800" />
+        {/* 社交链接 */}
+        {hasSocials && (
+          <>
+            <div className="mt-4 flex items-center gap-2">
+              <span className="h-px flex-1 bg-gray-200/80 dark:bg-white/[0.07]" />
+              <span className="text-[9px] font-medium tracking-[0.18em] text-gray-300 dark:text-gray-600">
+                CONTACT
+              </span>
+              <span className="h-px flex-1 bg-gray-200/80 dark:bg-white/[0.07]" />
+            </div>
 
-      {/* 社交链接 */}
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        {socialLinks.map(({ href, label, Icon, external }) => (
-          <a
-            key={label}
-            href={href}
-            {...(external
-              ? { target: "_blank", rel: "noopener noreferrer" }
-              : {})}
-            aria-label={label}
-            title={label}
-            className="
-              flex h-8 w-8 items-center justify-center rounded-lg
-              border border-gray-200 text-gray-600 transition-all duration-300 ease-out
-              hover:-translate-y-0.5 hover:border-gray-900 hover:bg-gray-900 hover:text-white hover:shadow-md
-              dark:border-gray-700 dark:text-gray-300 dark:hover:border-white dark:hover:bg-white dark:hover:text-gray-900
-            "
-          >
-            <Icon className="h-3.5 w-3.5" />
-          </a>
-        ))}
+            <div className="mt-3 grid grid-cols-2 gap-1.5">
+              {socialLinks.map(({ href, label, Icon, external }, index) => (
+                <a
+                  key={label}
+                  href={href}
+                  {...(external
+                    ? { target: "_blank", rel: "noopener noreferrer" }
+                    : {})}
+                  aria-label={label}
+                  title={label}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-200/80 bg-white/60 px-2 py-1.5 text-[11px] font-medium text-gray-500 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#566b82]/35 hover:bg-[#566b82] hover:text-white hover:shadow-sm dark:border-white/[0.07] dark:bg-white/[0.03] dark:text-gray-400 dark:hover:border-transparent dark:hover:bg-[#a9bccc] dark:hover:text-[#1c1f26] ${
+                    hasOddSocials && index === socialLinks.length - 1
+                      ? "col-span-2"
+                      : ""
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <span>{label}</span>
+                </a>
+              ))}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

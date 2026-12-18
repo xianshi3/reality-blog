@@ -1,0 +1,227 @@
+/* AI 悬浮窗动效与局部样式（按需随聊天代码块加载） */
+
+.panelBase {
+  transition:
+    opacity 0.22s ease,
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.panelDesktopHidden {
+  opacity: 0;
+  transform: translateY(10px) scale(0.97);
+  transform-origin: left bottom;
+  pointer-events: none;
+}
+
+.panelDesktopVisible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transform-origin: left bottom;
+}
+
+.panelMobileHidden {
+  opacity: 0;
+  transform: translateY(100%);
+}
+
+.panelMobileVisible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.backdrop {
+  animation: chat-backdrop-in 0.2s ease both;
+}
+
+@keyframes chat-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.messageIn {
+  animation: chat-message-in 0.2s ease-out both;
+}
+
+@keyframes chat-message-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+}
+
+.typing span {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background-color: #8a9bb0;
+  animation: chat-typing 1.2s ease-in-out infinite;
+}
+
+.typing span:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.typing span:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+@keyframes chat-typing {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 0.95em;
+  margin-left: 2px;
+  vertical-align: -0.12em;
+  border-radius: 999px;
+  background-color: #5b7087;
+  animation: chat-caret 0.9s steps(2, start) infinite;
+}
+
+@keyframes chat-caret {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+.messages {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.38) transparent;
+}
+
+.messages::-webkit-scrollbar {
+  width: 6px;
+}
+
+.messages::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.messages::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.32);
+  border-radius: 999px;
+}
+
+.messages::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.5);
+}
+
+/* 代码块与复制按钮：提高选择器优先级，避免被全局 .prose pre 间距/样式影响 */
+.codeBlock {
+  position: relative;
+  margin: 0.5rem 0;
+}
+
+.codeBlock pre.codePre {
+  margin: 0;
+  padding: 0.8rem 0.9rem;
+  border-radius: 0.75rem;
+  border: 1px solid #d8dee4;
+  background-color: #f6f8fa;
+  box-shadow: none;
+  font-size: 0.76rem;
+  line-height: 1.6;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+:global(.dark) .codeBlock pre.codePre {
+  border-color: #30363d;
+  background-color: #0d1117;
+  box-shadow: none;
+}
+
+.codeCopy {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.2rem 0.45rem;
+  border-radius: 0.45rem;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(255, 255, 255, 0.88);
+  color: #64748b;
+  font-size: 10px;
+  line-height: 1.4;
+  opacity: 0;
+  transition:
+    opacity 0.15s ease,
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.codeBlock:hover .codeCopy,
+.codeCopy:focus-visible {
+  opacity: 1;
+}
+
+.codeCopy:hover {
+  color: #42576d;
+  background: #ffffff;
+}
+
+:global(.dark) .codeCopy {
+  border-color: rgba(148, 163, 184, 0.22);
+  background: rgba(30, 34, 41, 0.9);
+  color: #94a3b8;
+}
+
+:global(.dark) .codeCopy:hover {
+  background: #262c36;
+  color: #dbe4ee;
+}
+
+@media (hover: none) {
+  .codeCopy {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panelBase {
+    transition: none;
+  }
+  .backdrop,
+  .messageIn,
+  .typing span,
+  .caret {
+    animation: none;
+  }
+  .panelDesktopHidden,
+  .panelMobileHidden {
+    transform: none;
+  }
+}

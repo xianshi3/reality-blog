@@ -7,7 +7,7 @@ import RightSidebar from '@/components/layout/RightSidebar';
 import Footer from '@/components/layout/Footer';
 import ErrorDisplay from '@/components/common/ErrorDisplay';
 import AIChat from '@/components/chat/DynamicAIChat';
-import GitHubProjects from '@/components/github/GitHubProjects';
+import GitHubProjects, { GitHubProjectsSkeleton } from '@/components/github/GitHubProjects';
 import { createServerSupabase } from '@/lib/supabaseServer';
 import { getProfile } from '@/lib/getProfile';
 import { parseTags } from '@/lib/parseTags';
@@ -46,7 +46,7 @@ export default async function Home({
   // 6 篇正文就可能超过 100KB，是首页首屏变慢的主要原因之一。
   const { data: articlesRaw, error, status, count } = await supabase
     .from('articles')
-    .select('id,title,date,category,summary,tags,image_url', { count: 'exact' })
+    .select('id,title,date,category,summary,tags,image_url,likes', { count: 'exact' })
     .order('date', { ascending: false })
     .range(from, to);
 
@@ -78,6 +78,7 @@ export default async function Home({
         parallaxImage={profile.parallax_image_url || "/parallax-bg.png"}
         parallaxTitle={profile.parallax_title ?? ""}
         parallaxSubtitle={profile.parallax_subtitle ?? ""}
+        showAIChat={profile.enable_ai_chat}
       />
 
       {/* 主体区域：桌面端为「左侧栏 + 文章 + 右侧栏」三栏并排；
@@ -98,12 +99,15 @@ export default async function Home({
           articles={articles}
           currentPage={page}
           showAISummary={profile.enable_ai_summary}
+          authorName={profile.name}
+          authorAvatar={profile.avatar_url}
         />
         <RightSidebar
           className="order-3 xl:order-none"
           articles={articles}
           showAuthorCard={profile.show_author_card}
           profile={profile}
+          articleCount={count ?? articles.length}
         />
       </main>
 
@@ -135,7 +139,7 @@ export default async function Home({
 
       {/* GitHub 开源项目展示（独立流式渲染，不阻塞主体内容） */}
       {profile.enable_github_projects && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<GitHubProjectsSkeleton />}>
           <GitHubProjects />
         </Suspense>
       )}

@@ -1,5 +1,3 @@
-"use client";
-
 import ReactMarkdown from "react-markdown";
 import MermaidDiagram from "@/components/common/MermaidDiagram";
 import { getMermaidCode } from "@/lib/markdownText";
@@ -17,6 +15,16 @@ export default function ArticleContent({ content }: Props) {
         remarkPlugins={articleRemarkPlugins}
         rehypePlugins={articleRehypePlugins}
         components={{
+          img: ({ src, alt }) => (
+            // 文章内插图懒加载，避免长文一次请求全部图片
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={typeof src === "string" ? src : undefined}
+              alt={alt ?? ""}
+              loading="lazy"
+              decoding="async"
+            />
+          ),
           table: ({ children, ...props }) => (
             <div className="overflow-x-auto my-4">
               <table {...props} className="w-full border-collapse">

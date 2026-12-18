@@ -73,12 +73,20 @@ export default function AuthPage() {
     <div className="login-bg">
       <div className="login-card" onKeyDown={onKeyDown}>
         <div className="login-brand">
-          <div className="login-brand-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="4 17 10 11 4 5" />
-              <line x1="12" y1="19" x2="20" y2="19" />
-            </svg>
-          </div>
+          <img
+            src="/icon.svg"
+            alt=""
+            className="login-brand-icon login-brand-icon--light"
+            width={52}
+            height={52}
+          />
+          <img
+            src="/brand/icon-dark.svg"
+            alt=""
+            className="login-brand-icon login-brand-icon--dark"
+            width={52}
+            height={52}
+          />
         </div>
 
         <h1 className="login-title">管理员登录</h1>

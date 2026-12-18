@@ -1,6 +1,5 @@
-"use client";
-
 import Link from "next/link";
+import { FiArrowUpRight, FiFileText } from "react-icons/fi";
 import ImageWithLoader from "@/components/common/ImageWithLoader";
 import ArticleCardFooter from "@/components/common/ArticleCardFooter";
 import type { Article } from "@/types/article";
@@ -11,105 +10,138 @@ interface MainContentProps {
   currentPage?: number;
   /** 是否显示卡片上的 AI 摘要按钮（后台「功能开关」可关闭） */
   showAISummary?: boolean;
+  /** 卡片底部展示的作者信息 */
+  authorName?: string;
+  authorAvatar?: string;
+}
+
+/** 瀑布流封面比例：按顺序错落，形成小红书式高低起伏的卡片节奏 */
+const COVER_RATIOS = ["4 / 5", "1 / 1", "3 / 4", "5 / 6", "4 / 5", "1 / 1"];
+
+function formatCoverDate(date?: string): string {
+  if (!date) return "";
+  const parsed = new Date(date);
+  if (Number.isNaN(parsed.getTime())) return "";
+  const sameYear = parsed.getFullYear() === new Date().getFullYear();
+  return parsed.toLocaleDateString("zh-CN", sameYear
+    ? { month: "short", day: "numeric" }
+    : { year: "numeric", month: "short", day: "numeric" });
+}
+
+function normalizeTags(tags: Article["tags"]): string[] {
+  if (!tags) return [];
+  if (Array.isArray(tags)) return tags.map((tag) => String(tag).trim()).filter(Boolean);
+  return String(tags)
+    .split(",")
+    .map((tag) => tag.trim())
+    .filter(Boolean);
 }
 
 /**
- * 主内容组件
- * 功能：
- * - 直接按时间顺序展示文章
- * - 切页时通过 key 重挂载触发入场动画
+ * 首页文章瀑布流（小红书风格）：
+ * - 多列瀑布流，卡片高度由封面比例 + 标题/摘要/标签自然决定
+ * - 全幅封面 + 悬浮渐变与「阅读」胶囊，卡片底部展示作者头像、点赞数与 AI 摘要
  */
 export default function MainContent({
   articles,
   className = "",
   currentPage = 1,
   showAISummary = true,
+  authorName = "Reality",
+  authorAvatar = "",
 }: MainContentProps) {
-
   return (
     <main className={`space-y-8 ${className}`}>
-
-      {/* ===================== */}
-      {/* 文章列表 */}
-      {/* ===================== */}
-
       <div key={currentPage}>
-        {/* 响应式瀑布流：无侧栏时双栏，xl 起侧栏出现收窄为单栏，2xl 再回到双栏 */}
-        <div className="columns-1 gap-x-6 md:columns-2 xl:columns-1 2xl:columns-2">
+        <div className="article-masonry">
+          {articles.map((article, index) => {
+            const tags = normalizeTags(article.tags);
+            const ratio = COVER_RATIOS[index % COVER_RATIOS.length];
+            const coverDate = formatCoverDate(article.date);
 
-          {articles.map((article, index) => (
-            <div key={article.link} className="break-inside-avoid mb-6">
-              <Link
-                href={article.link}
-                prefetch={false}
-                className="article-item group flex flex-col w-full overflow-hidden"
-                style={{ animationDelay: `${Math.min(index, 8) * 55}ms` }}
-              >
+            return (
+              <div key={article.link} className="article-masonry-item">
+                <Link
+                  href={article.link}
+                  prefetch={false}
+                  className="article-item group flex flex-col w-full overflow-hidden"
+                  style={{ animationDelay: `${Math.min(index, 8) * 60}ms` }}
+                >
+                  {/* 全幅封面：有图时按原图比例完整显示（不裁切）；无图时用定比例渐变占位 */}
+                  <div
+                    className={`article-cover${article.image_url ? " has-image" : " is-placeholder"}`}
+                    style={article.image_url ? undefined : { aspectRatio: ratio }}
+                  >
+                    {article.image_url ? (
+                      <ImageWithLoader
+                        src={article.image_url}
+                        alt={article.title}
+                        className="article-cover-img"
+                        wrapperClassName="article-cover-inner"
+                        loading={index < 3 ? "eager" : "lazy"}
+                        priority={index === 0}
+                        optimizeWidth={1200}
+                        srcSetWidths={[640, 828, 1080, 1200]}
+                        sizes="(min-width: 1280px) 30vw, (min-width: 700px) 46vw, 100vw"
+                      />
+                    ) : (
+                      <div className="article-cover-placeholder" aria-hidden>
+                        <FiFileText />
+                        <span>{article.category || "Article"}</span>
+                      </div>
+                    )}
 
-                {/* 封面图 */}
-                {article.image_url && (
-                  <div className="w-full overflow-hidden rounded-xl bg-gray-50 dark:bg-[#1e2128] p-3">
-                    <ImageWithLoader
-                      src={article.image_url}
-                      alt={article.title}
-                      className="w-full h-auto object-contain rounded-lg shadow-sm"
-                      wrapperClassName="w-full transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
-                      loading={index < 2 ? "eager" : "lazy"}
-                      priority={index === 0}
-                      optimizeWidth={1200}
+                    <div className="article-cover-shade" aria-hidden />
+
+                    {article.category && (
+                      <span className="article-cover-category">{article.category}</span>
+                    )}
+                    {coverDate && (
+                      <span className="article-cover-date">{coverDate}</span>
+                    )}
+
+                    <span className="article-cover-cta" aria-hidden>
+                      阅读 <FiArrowUpRight />
+                    </span>
+                  </div>
+
+                  {/* 卡片内容 */}
+                  <div className="article-body">
+                    <h3 className="article-title">{article.title}</h3>
+
+                    {article.summary && (
+                      <p className="article-summary">{article.summary}</p>
+                    )}
+
+                    {tags.length > 0 && (
+                      <div className="article-hashtags">
+                        {tags.slice(0, 3).map((tag) => (
+                          <span key={tag} className="article-hashtag">
+                            #{tag}
+                          </span>
+                        ))}
+                        {tags.length > 3 && (
+                          <span className="article-hashtag article-hashtag-more">
+                            +{tags.length - 3}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    <ArticleCardFooter
+                      articleId={article.id}
+                      showAISummary={showAISummary}
+                      authorName={authorName}
+                      authorAvatar={authorAvatar}
+                      likes={article.likes ?? 0}
                     />
                   </div>
-                )}
-
-                {/* 文章内容 */}
-                <div className="flex flex-col mt-4">
-
-                  {/* 标题 + 分类 */}
-                  <div className="flex items-start gap-2 mb-2">
-                    <h3 className="article-title flex-1">
-                      {article.title}
-                    </h3>
-                    {article.category && (
-                      <span className="flex-shrink-0 px-2 py-0.5 text-[11px] font-medium rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 mt-0.5">
-                        {article.category}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* 摘要 */}
-                  <p className="article-summary mb-3">
-                    {article.summary}
-                  </p>
-
-                  {/* 标签 */}
-                  {article.tags && (
-                    <div className="flex flex-wrap gap-1.5 mb-3">
-                      {(Array.isArray(article.tags) ? article.tags : (article.tags as string).split(',')).slice(0, 3).map((tag) => (
-                        <span
-                          key={tag}
-                          className="px-2 py-0.5 text-[11px] rounded-md bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400"
-                        >
-                          #{tag.trim()}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* AI 一句话梗概 */}
-                  <ArticleCardFooter
-                    articleId={article.id}
-                    date={article.date}
-                    showAISummary={showAISummary}
-                  />
-
-                </div>
-              </Link>
-            </div>
-          ))}
-
+                </Link>
+              </div>
+            );
+          })}
         </div>
       </div>
-
     </main>
   );
 }

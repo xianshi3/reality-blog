@@ -24,7 +24,8 @@ import ArticleToc from '@/components/article/ArticleToc';
 import ReturnHome from '@/components/common/ReturnHome';
 import MobileArticleNav from '@/components/common/MobileArticleNav';
 import TagList from '@/components/article/TagList';
-import AIChat from '@/components/chat/AIChat';
+import ReadingProgress from '@/components/article/ReadingProgress';
+import DynamicAIChat from '@/components/chat/DynamicAIChat';
 import { getProfile } from '@/lib/getProfile';
 import { Suspense } from 'react';
 
@@ -74,6 +75,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
 
   return (
     <>
+    <ReadingProgress />
     <div className="article-page-container">
       {/* 固定返回首页按钮（桌面端） */}
       <div className="hidden md:block">
@@ -89,9 +91,10 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
             <h1 className="article-page-title">{article.title}</h1>
 
             <div className="article-page-meta">
-              <span>{formattedDate}</span>
-              <span>·</span>
-              <span>{article.category}</span>
+              <span className="article-meta-date">{formattedDate}</span>
+              {article.category && (
+                <span className="article-category-badge">{article.category}</span>
+              )}
             </div>
 
             {article.summary && <div className="article-page-summary">{article.summary}</div>}
@@ -122,7 +125,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
 
     {profile.enable_ai_chat && (
       <Suspense fallback={null}>
-        <AIChat />
+        <DynamicAIChat />
       </Suspense>
     )}
 

@@ -77,9 +77,9 @@ export default function LikeButton({ articleId, initialLikes = 0 }: LikeButtonPr
   };
 
   const baseStyle = {
-    backgroundColor: liked ? "var(--like-active-bg, #2563eb)" : "var(--like-bg, #f3f4f6)",
+    backgroundColor: liked ? "var(--like-active-bg, #9a5f73)" : "var(--like-bg, #f3f4f6)",
     color: liked ? "var(--like-active-text, #fff)" : "var(--like-text, #374151)",
-    borderColor: liked ? "var(--like-active-border, #2563eb)" : "var(--like-border, #e5e7eb)",
+    borderColor: liked ? "var(--like-active-border, #9a5f73)" : "var(--like-border, #e5e7eb)",
     boxShadow: liked ? `0 2px 8px var(--like-shadow, rgba(37,99,235,0.3))` : "none",
     transform: isAnimating ? "scale(1.1)" : "scale(1)",
   };

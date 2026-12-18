@@ -16,12 +16,14 @@ interface Props {
   articles: Article[];
   brandTitle?: string;
   brandLogo?: string;
+  showAIChat?: boolean;
 }
 
 export default function CategoryPageClient({
   articles,
   brandTitle,
   brandLogo,
+  showAIChat = true,
 }: Props) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -141,9 +143,11 @@ export default function CategoryPageClient({
 
   return (
     <div className="category-page-container">
-      <Navbar brandTitle={brandTitle} brandLogo={brandLogo} />
+      <Navbar brandTitle={brandTitle} brandLogo={brandLogo} showAIChat={showAIChat} />
 
       <section className="category-hero">
+        <div className="category-hero-glow" aria-hidden />
+        <span className="category-eyebrow">EXPLORE · 文章归档</span>
         <h1>分类浏览</h1>
         <p className="category-hero-sub">共 {articles.length} 篇文章</p>
 
@@ -237,6 +241,8 @@ export default function CategoryPageClient({
                           className="art-card-image"
                           wrapperClassName="w-full h-full"
                           optimizeWidth={828}
+                          srcSetWidths={[640, 828, 1080]}
+                          sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw"
                         />
                       </div>
                     ) : (

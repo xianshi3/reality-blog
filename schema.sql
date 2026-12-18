@@ -122,6 +122,10 @@ CREATE TABLE IF NOT EXISTS public.rate_limits (
 ALTER TABLE public.rate_limits ENABLE ROW LEVEL SECURITY;
 -- 不开放任何策略：仅服务端 service role 通过下方 RPC 访问
 
+-- 按窗口清理过期计数，避免长期运行 / 伪造 IP 导致表无限增长
+CREATE INDEX IF NOT EXISTS rate_limits_window_start_idx
+  ON public.rate_limits (window_start);
+
 -- 原子校验并计数：窗口过期则重置为 1，否则 +1；返回是否在限额内
 CREATE OR REPLACE FUNCTION public.rate_limit_check(p_key text, p_window_ms bigint, p_max integer)
 RETURNS boolean
@@ -133,6 +137,9 @@ DECLARE
   v_now bigint := (extract(epoch from clock_timestamp()) * 1000)::bigint;
   v_hits integer;
 BEGIN
+  -- 顺手清理 24 小时前的过期记录（有索引，代价很低）
+  DELETE FROM public.rate_limits WHERE window_start < v_now - 86400000;
+
   UPDATE public.rate_limits
   SET hits = CASE WHEN window_start + p_window_ms <= v_now THEN 1 ELSE hits + 1 END,
       window_start = CASE WHEN window_start + p_window_ms <= v_now THEN v_now ELSE window_start END
@@ -214,3 +221,119 @@ UPDATE public.profile SET
   articles_per_page = LEAST(50, GREATEST(1, COALESCE(articles_per_page, 6))),
   theme_mode = CASE WHEN theme_mode IN ('light', 'dark', 'system') THEN theme_mode ELSE 'system' END
 WHERE id = 1;
+
+-- ==================== RAG 知识库（AI 聊天基于博客内容回答） ====================
+-- 与 supabase/migrations/20261218000200_rag_index.sql 保持一致，可重复执行
+SET search_path = public, extensions;
+
+CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA extensions;
+CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA extensions;
+
+CREATE TABLE IF NOT EXISTS public.article_chunks (
+  id bigserial PRIMARY KEY,
+  article_id uuid NOT NULL REFERENCES public.articles(id) ON DELETE CASCADE,
+  chunk_index integer NOT NULL,
+  title text NOT NULL DEFAULT '',
+  content text NOT NULL,
+  embedding vector,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT article_chunks_article_chunk_key UNIQUE (article_id, chunk_index)
+);
+
+ALTER TABLE public.article_chunks ENABLE ROW LEVEL SECURITY;
+
+CREATE INDEX IF NOT EXISTS article_chunks_article_id_idx
+  ON public.article_chunks (article_id);
+
+CREATE OR REPLACE FUNCTION public.search_article_chunks(
+  p_query text,
+  p_keywords text[],
+  p_match_count integer DEFAULT 4
+)
+RETURNS TABLE (
+  article_id uuid,
+  title text,
+  chunk_index integer,
+  content text,
+  score real
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, extensions
+AS $$
+  WITH kw AS (
+    SELECT DISTINCT lower(trim(k)) AS keyword
+    FROM unnest(COALESCE(p_keywords, ARRAY[]::text[])) AS k
+    WHERE length(trim(k)) >= 2
+  )
+  SELECT
+    c.article_id,
+    a.title,
+    c.chunk_index,
+    c.content,
+    GREATEST(
+      word_similarity(p_query, c.content),
+      word_similarity(p_query, a.title),
+      COALESCE((SELECT MAX(word_similarity(kw.keyword, c.content)) FROM kw), 0),
+      COALESCE((SELECT MAX(word_similarity(kw.keyword, a.title)) FROM kw), 0),
+      CASE
+        WHEN a.title ILIKE '%' || p_query || '%' OR c.content ILIKE '%' || p_query || '%'
+        THEN 1.0
+        ELSE 0
+      END,
+      CASE
+        WHEN EXISTS (
+          SELECT 1 FROM kw
+          WHERE c.content ILIKE '%' || kw.keyword || '%'
+             OR a.title ILIKE '%' || kw.keyword || '%'
+        )
+        THEN 0.5
+        ELSE 0
+      END
+    )::real AS score
+  FROM public.article_chunks c
+  JOIN public.articles a ON a.id = c.article_id
+  WHERE p_query IS NOT NULL AND length(trim(p_query)) > 0
+  ORDER BY score DESC, c.updated_at DESC
+  LIMIT GREATEST(1, LEAST(COALESCE(p_match_count, 4), 20));
+$$;
+
+CREATE OR REPLACE FUNCTION public.match_article_chunks(
+  p_query_embedding vector,
+  p_match_count integer DEFAULT 4
+)
+RETURNS TABLE (
+  article_id uuid,
+  title text,
+  chunk_index integer,
+  content text,
+  score real
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, extensions
+AS $$
+  SELECT
+    c.article_id,
+    a.title,
+    c.chunk_index,
+    c.content,
+    (1 - (c.embedding <=> p_query_embedding))::real AS score
+  FROM public.article_chunks c
+  JOIN public.articles a ON a.id = c.article_id
+  WHERE c.embedding IS NOT NULL
+  ORDER BY c.embedding <=> p_query_embedding
+  LIMIT GREATEST(1, LEAST(COALESCE(p_match_count, 4), 20));
+$$;
+
+REVOKE ALL ON TABLE public.article_chunks FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.article_chunks TO service_role;
+GRANT USAGE, SELECT ON SEQUENCE public.article_chunks_id_seq TO service_role;
+
+REVOKE ALL ON FUNCTION public.search_article_chunks(text, text[], integer) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.search_article_chunks(text, text[], integer) TO service_role;
+
+REVOKE ALL ON FUNCTION public.match_article_chunks(vector, integer) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.match_article_chunks(vector, integer) TO service_role;

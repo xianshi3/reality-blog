@@ -24,7 +24,8 @@ export default function MermaidDiagram({ code }: Props) {
         mermaid.initialize({
           startOnLoad: false,
           theme: isDark ? "dark" : "default",
-          securityLevel: "loose",
+          // strict 会清洗标签并禁用 click 回调；AI 生成的内容不可信，不能用 loose
+          securityLevel: "strict",
         });
         const { svg } = await mermaid.render(`mermaid-diagram-${seq}`, code);
         if (cancelled || seq !== sequenceRef.current) return;

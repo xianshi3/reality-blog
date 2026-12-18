@@ -6,7 +6,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: siteUrl, lastModified: new Date() },
     { url: `${siteUrl}/category`, lastModified: new Date() },
-    { url: `${siteUrl}/ai-chat/fullscreen`, lastModified: new Date() },
   ];
 
   try {

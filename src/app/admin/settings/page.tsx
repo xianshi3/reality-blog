@@ -1,9 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { uploadImageWithProgress } from "@/lib/upload";
 import ImageCropper from "@/components/common/ImageCropper";
 import { mergeProfile, type Profile } from "@/types/profile";
+import {
+  MAX_FEATURED_REPOS,
+  normalizeGithubRepoName,
+} from "@/lib/githubRepos";
 import {
   FaCheck,
   FaUpload,
@@ -16,9 +20,44 @@ import {
   FaToggleOn,
   FaMagnifyingGlass,
   FaCircleInfo,
+  FaGithub,
+  FaArrowUp,
+  FaArrowDown,
+  FaPlus,
+  FaXmark,
+  FaStar,
+  FaCodeBranch,
+  FaRotateRight,
 } from "react-icons/fa6";
 
-type SettingsTab = "basic" | "site" | "appearance" | "social" | "features" | "seo";
+type SettingsTab =
+  | "basic"
+  | "site"
+  | "appearance"
+  | "social"
+  | "features"
+  | "github"
+  | "seo";
+
+interface GitHubRepoOption {
+  name: string;
+  full_name?: string;
+  description: string | null;
+  html_url: string;
+  language: string | null;
+  stargazers_count: number;
+  forks_count: number;
+  updated_at?: string;
+  archived?: boolean;
+}
+
+interface GitHubReposResponse {
+  repos?: GitHubRepoOption[];
+  selected?: string[];
+  username?: string;
+  apiAvailable?: boolean;
+  error?: string;
+}
 
 type UploadField =
   | "avatar_url"
@@ -35,6 +74,7 @@ const TABS: { key: SettingsTab; label: string; icon: React.ComponentType }[] = [
   { key: "appearance", label: "外观设置", icon: FaPalette },
   { key: "social", label: "社交链接", icon: FaLink },
   { key: "features", label: "功能开关", icon: FaToggleOn },
+  { key: "github", label: "开源项目", icon: FaGithub },
   { key: "seo", label: "SEO 与统计", icon: FaMagnifyingGlass },
 ];
 
@@ -51,7 +91,7 @@ function SettingsSkeleton() {
         <div className="admin-skeleton" style={{ width: 160, height: 28 }} />
       </div>
       <div className="admin-tabs">
-        {Array.from({ length: 6 }).map((_, i) => (
+        {Array.from({ length: 7 }).map((_, i) => (
           <div key={i} className="admin-skeleton" style={{ width: 92, height: 36, borderRadius: 8 }} />
         ))}
       </div>
@@ -68,6 +108,21 @@ function SettingsSkeleton() {
   );
 }
 
+const PARALLAX_DESKTOP_HEIGHT = 450;
+const PARALLAX_MOBILE_HEIGHT = 280;
+const PARALLAX_MOBILE_BREAKPOINT = 768;
+
+/** 按当前窗口宽度计算首页视差区的实际宽高比（首页高度固定：桌面 450px / 窄屏 280px） */
+function computeParallaxAspect(): number {
+  if (typeof window === "undefined") return 16 / 5;
+  const width = document.documentElement.clientWidth || window.innerWidth;
+  const height =
+    width < PARALLAX_MOBILE_BREAKPOINT
+      ? PARALLAX_MOBILE_HEIGHT
+      : PARALLAX_DESKTOP_HEIGHT;
+  return Math.max(1.2, width / height);
+}
+
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<SettingsTab>("basic");
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -75,6 +130,20 @@ export default function SettingsPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [parallaxAspect, setParallaxAspect] = useState<number>(16 / 5);
+  const profileRef = useRef<Profile | null>(null);
+
+  // 开源项目展示配置（存储于 Supabase Storage JSON，无需数据库迁移）
+  const [githubRepos, setGithubRepos] = useState<GitHubRepoOption[]>([]);
+  const [githubSelected, setGithubSelected] = useState<string[]>([]);
+  const [githubUsername, setGithubUsername] = useState("xianshi3");
+  const [githubLoaded, setGithubLoaded] = useState(false);
+  const [githubLoading, setGithubLoading] = useState(false);
+  const [githubError, setGithubError] = useState("");
+  const [githubApiAvailable, setGithubApiAvailable] = useState(true);
+  const [githubQuery, setGithubQuery] = useState("");
+  const [githubManual, setGithubManual] = useState("");
+  const [githubReloadKey, setGithubReloadKey] = useState(0);
 
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [cropField, setCropField] = useState<CropField | null>(null);
@@ -89,11 +158,24 @@ export default function SettingsPage() {
   const ogImageInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    const updateAspect = () => setParallaxAspect(computeParallaxAspect());
+    updateAspect();
+    window.addEventListener("resize", updateAspect);
+    return () => window.removeEventListener("resize", updateAspect);
+  }, []);
+
+  useEffect(() => {
+    profileRef.current = profile;
+  }, [profile]);
+
+  useEffect(() => {
     fetch("/api/profile")
       .then((res) => res.json())
       .then((data) => {
         if (data.error) throw new Error(data.error);
-        setProfile(mergeProfile(data));
+        const merged = mergeProfile(data);
+        profileRef.current = merged;
+        setProfile(merged);
       })
       .catch((err) => {
         // 加载失败时保持空状态，避免用户误保存默认值覆盖线上设置
@@ -102,8 +184,158 @@ export default function SettingsPage() {
       .finally(() => setLoading(false));
   }, []);
 
+  // 首次进入「开源项目」标签时加载仓库列表与当前展示配置
+  useEffect(() => {
+    if (activeTab !== "github" || githubLoaded) return;
+    let cancelled = false;
+    setGithubLoading(true);
+    setGithubError("");
+
+    fetch("/api/admin/github-repos")
+      .then(async (res) => {
+        let data: GitHubReposResponse = {};
+        try {
+          data = (await res.json()) as GitHubReposResponse;
+        } catch {
+          throw new Error("响应解析失败");
+        }
+        if (!res.ok || data.error) {
+          throw new Error(data.error || "加载 GitHub 仓库失败");
+        }
+        return data;
+      })
+      .then((data) => {
+        if (cancelled) return;
+        setGithubRepos(Array.isArray(data.repos) ? data.repos : []);
+        setGithubSelected(Array.isArray(data.selected) ? data.selected : []);
+        if (typeof data.username === "string" && data.username) {
+          setGithubUsername(data.username);
+        }
+        setGithubApiAvailable(data.apiAvailable !== false);
+        setGithubLoaded(true);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setGithubError(
+          err instanceof Error ? err.message : "加载 GitHub 仓库失败"
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setGithubLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, githubLoaded, githubReloadKey]);
+
+  const githubRepoIndex = useMemo(() => {
+    const map = new Map<string, GitHubRepoOption>();
+    for (const repo of githubRepos) {
+      const fullName = repo.full_name || `${githubUsername}/${repo.name}`;
+      map.set(fullName.toLowerCase(), repo);
+    }
+    return map;
+  }, [githubRepos, githubUsername]);
+
+  const filteredGithubRepos = useMemo(() => {
+    const q = githubQuery.trim().toLowerCase();
+    if (!q) return githubRepos;
+    return githubRepos.filter((repo) => {
+      return (
+        repo.name.toLowerCase().includes(q) ||
+        (repo.full_name ?? "").toLowerCase().includes(q) ||
+        (repo.description ?? "").toLowerCase().includes(q) ||
+        (repo.language ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [githubRepos, githubQuery]);
+
+  const addGithubRepo = (input: string) => {
+    const normalized = normalizeGithubRepoName(input);
+    if (!normalized) {
+      setGithubError("仓库格式不正确，示例：xianshi3/reality-blog 或 reality-blog");
+      return;
+    }
+    if (
+      githubSelected.some(
+        (name) => name.toLowerCase() === normalized.toLowerCase()
+      )
+    ) {
+      setGithubError("该项目已在展示列表中");
+      return;
+    }
+    if (githubSelected.length >= MAX_FEATURED_REPOS) {
+      setGithubError(`最多选择 ${MAX_FEATURED_REPOS} 个展示项目`);
+      return;
+    }
+    setGithubError("");
+    setGithubSelected((prev) => [...prev, normalized]);
+    if (!githubRepoIndex.has(normalized.toLowerCase())) {
+      const repoName = normalized.split("/").pop() || normalized;
+      setGithubRepos((prev) => [
+        ...prev,
+        {
+          name: repoName,
+          full_name: normalized,
+          description: null,
+          html_url: `https://github.com/${normalized}`,
+          language: null,
+          stargazers_count: 0,
+          forks_count: 0,
+          archived: false,
+        },
+      ]);
+    }
+  };
+
+  const toggleGithubRepo = (fullName: string) => {
+    setGithubError("");
+    const exists = githubSelected.some(
+      (name) => name.toLowerCase() === fullName.toLowerCase()
+    );
+    if (exists) {
+      setGithubSelected((prev) =>
+        prev.filter((name) => name.toLowerCase() !== fullName.toLowerCase())
+      );
+      return;
+    }
+    if (githubSelected.length >= MAX_FEATURED_REPOS) {
+      setGithubError(`最多选择 ${MAX_FEATURED_REPOS} 个展示项目`);
+      return;
+    }
+    setGithubSelected((prev) => [...prev, fullName]);
+  };
+
+  const removeGithubRepo = (fullName: string) => {
+    setGithubSelected((prev) =>
+      prev.filter((name) => name.toLowerCase() !== fullName.toLowerCase())
+    );
+  };
+
+  const moveGithubRepo = (index: number, direction: -1 | 1) => {
+    setGithubSelected((prev) => {
+      const target = index + direction;
+      if (target < 0 || target >= prev.length) return prev;
+      const next = [...prev];
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  };
+
   const update = <K extends keyof Profile>(field: K, value: Profile[K]) =>
     setProfile((prev) => (prev ? { ...prev, [field]: value } : prev));
+
+  const persistProfile = async (next: Profile): Promise<Profile> => {
+    const res = await fetch("/api/profile", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(next),
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error || "保存失败");
+    return mergeProfile(data);
+  };
 
   const handleTabChange = (tab: SettingsTab) => {
     setActiveTab(tab);
@@ -120,8 +352,25 @@ export default function SettingsPage() {
       const url = await uploadImageWithProgress(file, (loaded, total) => {
         setUploadPercent(total > 0 ? Math.round((loaded / total) * 100) : 0);
       });
-      update(field, url);
-      setMessage(successMessage);
+      const current = profileRef.current;
+      if (!current) throw new Error("资料尚未加载完成，请刷新后重试");
+      const next = { ...current, [field]: url };
+      profileRef.current = next;
+      setProfile(next);
+
+      // 上传成功后立即持久化，避免用户忘记再点「保存设置」导致首页不更新
+      try {
+        const saved = await persistProfile(next);
+        profileRef.current = saved;
+        setProfile(saved);
+        setMessage(`${successMessage}，已自动保存并生效`);
+      } catch (saveErr) {
+        setError(
+          `图片已上传，但自动保存失败：${
+            saveErr instanceof Error ? saveErr.message : "未知错误"
+          }。请点击底部「保存设置」重试`
+        );
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "上传失败，请重试");
     } finally {
@@ -172,15 +421,35 @@ export default function SettingsPage() {
     setMessage("");
     setError("");
     try {
-      const res = await fetch("/api/profile", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(profile),
-      });
-      const data = await res.json();
-      if (!res.ok || data.error) throw new Error(data.error || "保存失败");
-      setProfile(mergeProfile(data));
-      setMessage("设置已保存");
+      const saved = await persistProfile(profile);
+      profileRef.current = saved;
+      setProfile(saved);
+
+      let githubSaved = false;
+      if (githubLoaded) {
+        const ghRes = await fetch("/api/admin/github-repos", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ repos: githubSelected }),
+        });
+        let ghData: { selected?: string[]; error?: string } = {};
+        try {
+          ghData = await ghRes.json();
+        } catch {
+          // 非 JSON 响应按错误处理
+        }
+        if (!ghRes.ok || ghData.error) {
+          throw new Error(ghData.error || "保存开源项目展示失败");
+        }
+        if (Array.isArray(ghData.selected)) {
+          setGithubSelected(ghData.selected);
+        }
+        githubSaved = true;
+      }
+
+      setMessage(
+        githubSaved ? "设置已保存，首页开源项目展示已更新" : "设置已保存"
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "保存失败");
     } finally {
@@ -296,7 +565,13 @@ export default function SettingsPage() {
         <div className="admin-form-group">
           <label className="admin-form-label">背景图</label>
           <div className="admin-upload-area">
-            <div className="admin-upload-preview">
+            <div
+              className="admin-upload-preview"
+              style={{
+                width: "12rem",
+                height: `${(12 / parallaxAspect).toFixed(2)}rem`,
+              }}
+            >
               {profile.parallax_image_url ? (
                 <img src={profile.parallax_image_url} alt="背景图预览" />
               ) : (
@@ -324,6 +599,9 @@ export default function SettingsPage() {
             </button>
             {renderProgress("parallax_image_url")}
           </div>
+          <p className="admin-form-hint" style={{ marginTop: "0.5rem" }}>
+            裁剪比例会按当前窗口宽度匹配首页视差区（桌面高度 450px，窄屏 280px），上传后自动保存并生效。
+          </p>
         </div>
         <div className="admin-form-group">
           <label className="admin-form-label" htmlFor="parallax-title">标题（留空隐藏）</label>
@@ -629,6 +907,294 @@ export default function SettingsPage() {
     </div>
   );
 
+  const renderGitHubTab = () => (
+    <div className="admin-form-section">
+      <h2 className="admin-form-section-title">
+        <FaGithub /> 首页开源项目展示
+      </h2>
+      <p className="admin-form-hint" style={{ marginTop: 0, marginBottom: "1rem" }}>
+        勾选要展示在首页底部的仓库，可调整展示顺序；保存后立即生效。选择结果保存在站点存储中，无需修改数据库。
+      </p>
+
+      {githubLoading && !githubLoaded ? (
+        <div className="space-y-2">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div
+              key={i}
+              className="admin-skeleton"
+              style={{ height: 48, borderRadius: 12 }}
+            />
+          ))}
+        </div>
+      ) : githubError && !githubLoaded ? (
+        <div className="admin-inline-note">
+          <FaCircleInfo aria-hidden />
+          <span>加载 GitHub 仓库失败：{githubError}</span>
+          <button
+            type="button"
+            className="admin-btn admin-btn-secondary"
+            onClick={() => {
+              setGithubError("");
+              setGithubReloadKey((k) => k + 1);
+            }}
+          >
+            <FaRotateRight /> 重试
+          </button>
+        </div>
+      ) : (
+        <>
+          {!githubApiAvailable && (
+            <div className="admin-inline-note">
+              <FaCircleInfo aria-hidden />
+              <span>
+                GitHub API 暂时不可用，当前显示内置仓库列表；也可以在下方手动添加
+                owner/repo。
+              </span>
+            </div>
+          )}
+
+          <div className="admin-form-group">
+            <div className="flex items-center justify-between gap-2">
+              <label className="admin-form-label" style={{ margin: 0 }}>
+                已选项目（按展示顺序）
+              </label>
+              <span className="text-[11px] text-gray-400">
+                {githubSelected.length} / {MAX_FEATURED_REPOS}
+              </span>
+            </div>
+
+            {githubSelected.length === 0 ? (
+              <div className="mt-2 rounded-xl border border-dashed border-gray-200 px-4 py-5 text-center text-xs text-gray-400 dark:border-gray-700">
+                还没有选择项目；保存后首页不会展示开源项目区域
+              </div>
+            ) : (
+              <div className="mt-2 space-y-1.5">
+                {githubSelected.map((fullName, index) => {
+                  const meta = githubRepoIndex.get(fullName.toLowerCase());
+                  const owner = (meta?.full_name ?? fullName).split("/")[0] ?? "";
+                  const repoName =
+                    meta?.name ?? fullName.split("/").pop() ?? fullName;
+                  return (
+                    <div
+                      key={fullName}
+                      className="flex items-center gap-2 rounded-xl border border-gray-200/80 bg-gray-50/70 px-2.5 py-2 dark:border-gray-700/70 dark:bg-white/[0.03]"
+                    >
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-white text-[10px] font-medium text-gray-400 ring-1 ring-gray-200 dark:bg-[#23272f] dark:ring-white/10">
+                        {index + 1}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="truncate text-xs font-medium text-gray-800 dark:text-gray-100">
+                            {repoName}
+                          </span>
+                          {owner &&
+                            owner.toLowerCase() !==
+                              githubUsername.toLowerCase() && (
+                              <span className="shrink-0 rounded bg-gray-200/70 px-1.5 py-0.5 text-[9px] text-gray-500 dark:bg-white/[0.08] dark:text-gray-400">
+                                {owner}
+                              </span>
+                            )}
+                        </div>
+                        {meta?.description && (
+                          <p className="mt-0.5 truncate text-[11px] text-gray-400 dark:text-gray-500">
+                            {meta.description}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex shrink-0 items-center gap-0.5">
+                        <button
+                          type="button"
+                          aria-label={`上移 ${repoName}`}
+                          title="上移"
+                          disabled={index === 0}
+                          onClick={() => moveGithubRepo(index, -1)}
+                          className="flex h-6 w-6 items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-white hover:text-gray-700 disabled:opacity-30 disabled:hover:bg-transparent dark:hover:bg-white/10 dark:hover:text-gray-200"
+                        >
+                          <FaArrowUp className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`下移 ${repoName}`}
+                          title="下移"
+                          disabled={index === githubSelected.length - 1}
+                          onClick={() => moveGithubRepo(index, 1)}
+                          className="flex h-6 w-6 items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-white hover:text-gray-700 disabled:opacity-30 disabled:hover:bg-transparent dark:hover:bg-white/10 dark:hover:text-gray-200"
+                        >
+                          <FaArrowDown className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`移除 ${repoName}`}
+                          title="移除"
+                          onClick={() => removeGithubRepo(fullName)}
+                          className="flex h-6 w-6 items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/10 dark:hover:text-red-300"
+                        >
+                          <FaXmark className="h-3 w-3" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="admin-form-group">
+            <div className="flex items-center justify-between gap-2">
+              <label
+                className="admin-form-label"
+                htmlFor="github-repo-search"
+                style={{ margin: 0 }}
+              >
+                可选仓库
+              </label>
+              <span className="text-[11px] text-gray-400">
+                {filteredGithubRepos.length} / {githubRepos.length} 个
+              </span>
+            </div>
+            <input
+              id="github-repo-search"
+              className="admin-form-input mt-2"
+              placeholder="搜索仓库名称、描述或语言…"
+              value={githubQuery}
+              onChange={(e) => setGithubQuery(e.target.value)}
+            />
+            <div className="mt-2 max-h-[340px] overflow-y-auto rounded-xl border border-gray-200/80 bg-white dark:border-gray-700/70 dark:bg-transparent">
+              {filteredGithubRepos.length === 0 ? (
+                <p className="py-8 text-center text-xs text-gray-400">
+                  没有匹配的仓库
+                </p>
+              ) : (
+                <div className="divide-y divide-gray-100 dark:divide-gray-800">
+                  {filteredGithubRepos.map((repo) => {
+                    const fullName =
+                      repo.full_name || `${githubUsername}/${repo.name}`;
+                    const owner = fullName.split("/")[0] ?? "";
+                    const selected = githubSelected.some(
+                      (name) => name.toLowerCase() === fullName.toLowerCase()
+                    );
+                    const disabled =
+                      !selected &&
+                      githubSelected.length >= MAX_FEATURED_REPOS;
+                    return (
+                      <button
+                        key={fullName}
+                        type="button"
+                        onClick={() => toggleGithubRepo(fullName)}
+                        disabled={disabled}
+                        aria-pressed={selected}
+                        className={`flex w-full items-start gap-2.5 px-3 py-2.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                          selected
+                            ? "bg-[#465b72]/[0.06] dark:bg-[#a9bccc]/[0.08]"
+                            : "hover:bg-gray-50 dark:hover:bg-white/[0.04]"
+                        }`}
+                      >
+                        <span
+                          className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
+                            selected
+                              ? "border-[#465b72] bg-[#465b72] text-white dark:border-[#a9bccc] dark:bg-[#a9bccc] dark:text-[#1c1f26]"
+                              : "border-gray-300 bg-white dark:border-gray-600 dark:bg-transparent"
+                          }`}
+                        >
+                          {selected && <FaCheck className="h-2.5 w-2.5" />}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="truncate text-xs font-medium text-gray-800 dark:text-gray-100">
+                              {repo.name}
+                            </span>
+                            {owner &&
+                              owner.toLowerCase() !==
+                                githubUsername.toLowerCase() && (
+                                <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[9px] text-gray-500 dark:bg-white/[0.07] dark:text-gray-400">
+                                  {owner}
+                                </span>
+                              )}
+                            {repo.archived && (
+                              <span className="rounded bg-amber-100/80 px-1.5 py-0.5 text-[9px] text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
+                                已归档
+                              </span>
+                            )}
+                            {repo.language && (
+                              <span className="ml-auto shrink-0 text-[10px] text-gray-400">
+                                {repo.language}
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-gray-400 dark:text-gray-500">
+                            {repo.description || "暂无简介"}
+                          </p>
+                          <div className="mt-1 flex items-center gap-3 text-[10px] text-gray-400 dark:text-gray-500">
+                            <span className="inline-flex items-center gap-1">
+                              <FaStar className="h-2.5 w-2.5" />
+                              {repo.stargazers_count}
+                            </span>
+                            <span className="inline-flex items-center gap-1">
+                              <FaCodeBranch className="h-2.5 w-2.5" />
+                              {repo.forks_count}
+                            </span>
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="admin-form-group">
+            <label className="admin-form-label" htmlFor="github-repo-manual">
+              手动添加仓库
+            </label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                id="github-repo-manual"
+                className="admin-form-input flex-1"
+                placeholder="owner/repo 或仓库名（例如 reality-blog）"
+                value={githubManual}
+                onChange={(e) => setGithubManual(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addGithubRepo(githubManual);
+                    setGithubManual("");
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="admin-btn admin-btn-secondary shrink-0"
+                onClick={() => {
+                  addGithubRepo(githubManual);
+                  setGithubManual("");
+                }}
+              >
+                <FaPlus /> 添加
+              </button>
+            </div>
+            {githubError && (
+              <p
+                className="admin-form-hint"
+                style={{ color: "#dc2626", marginTop: "0.5rem" }}
+              >
+                {githubError}
+              </p>
+            )}
+          </div>
+
+          <div className="admin-inline-note">
+            <FaCircleInfo aria-hidden />
+            <span>
+              最多选择 {MAX_FEATURED_REPOS} 个公开仓库；不存在的仓库或 API
+              获取失败的仓库会自动跳过。修改后点击底部「保存设置」立即生效，也可在「功能开关」中整体关闭该模块。
+            </span>
+          </div>
+        </>
+      )}
+    </div>
+  );
+
   const renderSeoTab = () => (
     <>
       <div className="admin-form-section">
@@ -725,6 +1291,8 @@ export default function SettingsPage() {
         return renderSocialTab();
       case "features":
         return renderFeaturesTab();
+      case "github":
+        return renderGitHubTab();
       case "seo":
         return renderSeoTab();
     }
@@ -800,7 +1368,7 @@ export default function SettingsPage() {
               ? 1
               : cropField === "og_image"
                 ? 1200 / 630
-                : 21 / 9
+                : parallaxAspect
           }
           onCrop={handleCropConfirm}
           onCancel={handleCropCancel}

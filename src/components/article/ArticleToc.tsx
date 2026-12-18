@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { FaList, FaChevronDown, FaXmark } from "react-icons/fa6";
 
 interface TocItem {
@@ -174,67 +173,58 @@ export default function ArticleToc({ className }: Props) {
   if (isMobile) {
     return (
       <div ref={containerRef} className={className ?? ""}>
-        <AnimatePresence mode="wait">
-          {!isExpanded ? (
-            <motion.button
-              key="collapsed"
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.8, opacity: 0 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={toggleExpand}
-              className="fixed bottom-20 right-4 z-50 flex items-center gap-1.5 px-3 py-2.5 rounded-full bg-white/90 dark:bg-[#23272f]/90 backdrop-blur-md border border-gray-200 dark:border-gray-700 shadow-lg text-sm text-gray-600 dark:text-gray-300"
-            >
-              <FaList className="text-xs" />
-              <span>目录</span>
-              <span className="text-[10px] text-gray-400">({tocItems.length})</span>
-              <FaChevronDown className="text-[10px] transition-transform duration-200" />
-            </motion.button>
-          ) : (
-            <motion.div
-              key="expanded"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 20 }}
-              transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              className="fixed inset-x-4 bottom-4 z-50 max-h-[70vh] flex flex-col rounded-2xl bg-white dark:bg-[#23272f] border border-gray-200 dark:border-gray-700 shadow-2xl overflow-hidden"
-            >
-              <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-gray-800">
-                <div className="flex items-center gap-2 text-sm font-semibold text-gray-800 dark:text-gray-100">
-                  <FaList className="text-xs text-gray-500" />
-                  <span>目录</span>
-                  <span className="text-xs font-normal text-gray-400">({tocItems.length})</span>
-                </div>
-                <button onClick={toggleExpand} className="p-1 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
-                  <FaXmark className="w-4 h-4" />
-                </button>
+        {!isExpanded ? (
+          <button
+            key="collapsed"
+            onClick={toggleExpand}
+            className="fixed bottom-20 right-4 z-50 flex items-center gap-1.5 px-3 py-2.5 rounded-full bg-white/95 dark:bg-[#23272f]/95 border border-gray-200 dark:border-gray-700 shadow-lg text-sm text-gray-600 dark:text-gray-300 transition-transform duration-200 active:scale-95 toc-panel-enter"
+          >
+            <FaList className="text-xs" />
+            <span>目录</span>
+            <span className="text-[10px] text-gray-400">({tocItems.length})</span>
+            <FaChevronDown className="text-[10px] transition-transform duration-200" />
+          </button>
+        ) : (
+          <div
+            key="expanded"
+            className="fixed inset-x-4 bottom-4 z-50 max-h-[70vh] flex flex-col rounded-2xl bg-white dark:bg-[#23272f] border border-gray-200 dark:border-gray-700 shadow-2xl overflow-hidden toc-panel-enter"
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-gray-800">
+              <div className="flex items-center gap-2 text-sm font-semibold text-gray-800 dark:text-gray-100">
+                <FaList className="text-xs text-gray-500" />
+                <span>目录</span>
+                <span className="text-xs font-normal text-gray-400">({tocItems.length})</span>
               </div>
-              <div className="flex-1 overflow-y-auto py-1 px-2 toc-scroll">
-                {tocItems.map((item, index) => (
-                  <motion.a
-                    key={item.id}
-                    href={`#${item.id}`}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: index * 0.03 }}
-                    onClick={(e) => handleClick(e, item.id)}
-                    className={`block rounded-lg py-2 text-sm transition-colors duration-150 ${
-                      activeId === item.id
-                        ? "text-gray-900 dark:text-gray-100 bg-gray-100 dark:bg-gray-800 font-medium"
-                        : "text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800/50"
-                    }`}
-                    style={{ paddingLeft: `${(item.level - 1) * 0.75 + 0.75}rem`, paddingRight: "0.75rem" }}
-                  >
-                    <span className="truncate block">{item.text}</span>
-                  </motion.a>
-                ))}
-              </div>
-              <div className="flex-none px-4 py-2 border-t border-gray-100 dark:border-gray-800 text-[10px] text-gray-400 dark:text-gray-500 text-center">
-                点击跳转 · 点击外部关闭
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+              <button onClick={toggleExpand} className="p-1 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+                <FaXmark className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto py-1 px-2 toc-scroll">
+              {tocItems.map((item, index) => (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  onClick={(e) => handleClick(e, item.id)}
+                  className={`block rounded-lg py-2 text-sm transition-colors duration-150 toc-item-enter ${
+                    activeId === item.id
+                      ? "text-gray-900 dark:text-gray-100 bg-gray-100 dark:bg-gray-800 font-medium"
+                      : "text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800/50"
+                  }`}
+                  style={{
+                    paddingLeft: `${(item.level - 1) * 0.75 + 0.75}rem`,
+                    paddingRight: "0.75rem",
+                    animationDelay: `${Math.min(index, 12) * 0.025}s`,
+                  }}
+                >
+                  <span className="truncate block">{item.text}</span>
+                </a>
+              ))}
+            </div>
+            <div className="flex-none px-4 py-2 border-t border-gray-100 dark:border-gray-800 text-[10px] text-gray-400 dark:text-gray-500 text-center">
+              点击跳转 · 点击外部关闭
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -245,7 +235,7 @@ export default function ArticleToc({ className }: Props) {
     return (
       <button
         onClick={() => setIsOpen(true)}
-        className="fixed top-1/2 -translate-y-1/2 z-50 left-0 flex items-center gap-1.5 pl-1.5 pr-2.5 py-5 rounded-r-xl bg-white/80 dark:bg-[#23272f]/80 backdrop-blur-md border border-l-0 border-gray-200/60 dark:border-gray-700/60 shadow-md hover:shadow-lg transition-all cursor-pointer text-sm text-gray-500 dark:text-gray-400 hover:text-blue-500 dark:hover:text-blue-400 group"
+        className="fixed top-1/2 -translate-y-1/2 z-50 left-0 flex items-center gap-1.5 pl-1.5 pr-2.5 py-5 rounded-r-xl bg-white/95 dark:bg-[#23272f]/95 border border-l-0 border-gray-200/60 dark:border-gray-700/60 shadow-md hover:shadow-lg transition-all cursor-pointer text-sm text-gray-500 dark:text-gray-400 hover:text-[#4f657e] dark:text-[#a2b2c4] dark:hover:text-[#a2b2c4] group"
         aria-label="打开目录"
       >
         <FaList className="text-xs" />
@@ -259,7 +249,7 @@ export default function ArticleToc({ className }: Props) {
   return (
     <div
       ref={containerRef}
-      className="z-50 flex flex-col overflow-hidden min-h-0 rounded-xl shadow-lg bg-white/85 dark:bg-[#23272f]/85 backdrop-blur-md border border-gray-200/60 dark:border-gray-700/60"
+      className="z-50 flex flex-col overflow-hidden min-h-0 rounded-xl shadow-lg bg-white/95 dark:bg-[#23272f]/95 border border-gray-200/60 dark:border-gray-700/60"
       style={{
         position: "fixed",
         left: `${pos.x}px`,
@@ -273,7 +263,7 @@ export default function ArticleToc({ className }: Props) {
     >
       <div className="flex-none flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-gray-700/60 cursor-grab active:cursor-grabbing select-none">
         <div className="flex items-center gap-2 text-sm font-semibold text-gray-800 dark:text-gray-200">
-          <FaList className="text-xs text-blue-500" />
+          <FaList className="text-xs text-[#4f657e] dark:text-[#a2b2c4]" />
           目录
           <span className="text-xs font-normal text-gray-400 dark:text-gray-500">({tocItems.length})</span>
         </div>
@@ -293,8 +283,8 @@ export default function ArticleToc({ className }: Props) {
             onClick={(e) => handleClick(e, item.id)}
             className={`block transition-all duration-200 py-1.5 rounded-lg mx-2 ${
               activeId === item.id
-                ? "text-blue-600 dark:text-blue-400 font-medium bg-blue-50 dark:bg-blue-900/20"
-                : "text-gray-500 dark:text-gray-400 hover:text-blue-500 dark:hover:text-blue-300 hover:bg-gray-50 dark:hover:bg-gray-800/30"
+                ? "text-[#4f657e] dark:text-[#a2b2c4] font-medium bg-[#eef1f4] dark:bg-[#222831]"
+                : "text-gray-500 dark:text-gray-400 hover:text-[#4f657e] dark:text-[#a2b2c4] dark:hover:text-[#c3ceda] hover:bg-gray-50 dark:hover:bg-gray-800/30"
             }`}
             style={{
               paddingLeft: `${(item.level - 1) * 0.75 + 0.75}rem`,
