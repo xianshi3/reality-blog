@@ -107,6 +107,7 @@ export default async function Home({
           articles={articles}
           showAuthorCard={profile.show_author_card}
           profile={profile}
+          articleCount={count ?? articles.length}
         />
       </main>
 

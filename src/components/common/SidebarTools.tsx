@@ -44,8 +44,8 @@ import type { Article } from "@/types/article";
 import styles from "./SidebarTools.module.css";
 
 const TABS = [
-  { id: "search", label: "搜索", Icon: HiOutlineSearch },
   { id: "tech", label: "技术栈", Icon: HiOutlineCode },
+  { id: "search", label: "搜索", Icon: HiOutlineSearch },
   { id: "tags", label: "标签", Icon: HiOutlineHashtag },
 ] as const;
 
@@ -134,7 +134,7 @@ function highlightText(text: string, keyword: string): React.ReactNode {
 
 export default function SidebarTools({ articles, className }: SidebarToolsProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<TabId>("search");
+  const [activeTab, setActiveTab] = useState<TabId>("tech");
   const [query, setQuery] = useState("");
   const [highlightIdx, setHighlightIdx] = useState(-1);
   const [isTagsExpanded, setIsTagsExpanded] = useState(false);

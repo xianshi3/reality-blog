@@ -10,6 +10,8 @@ interface RightSidebarProps {
   showAuthorCard?: boolean;
   /** 服务端读取的站点资料，传给作者卡片避免客户端再次请求 */
   profile?: Profile;
+  /** 全站文章总数（展示在作者卡片中） */
+  articleCount?: number;
 }
 
 /**
@@ -22,11 +24,12 @@ export default function RightSidebar({
   className,
   showAuthorCard = true,
   profile,
+  articleCount,
 }: RightSidebarProps) {
   return (
     <aside className={`w-full xl:w-60 2xl:w-64 flex-shrink-0 space-y-5 ${className ?? ""}`}>
 
-      {showAuthorCard && <ProfileCard profile={profile} />}
+      {showAuthorCard && <ProfileCard profile={profile} articleCount={articleCount} />}
 
       <SidebarTools articles={articles} />
 
