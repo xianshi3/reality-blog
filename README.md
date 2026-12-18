@@ -71,8 +71,8 @@
 |------|------|
 | <img src="https://img.shields.io/badge/Markdown-000000?style=flat-square&logo=markdown&logoColor=white"/> 写作 | 全功能 Markdown 编辑器，工具栏一键插入标题、列表、代码块、图片语法 |
 | <img src="https://img.shields.io/badge/Supabase-3ECF8E?style=flat-square&logo=supabase&logoColor=white"/> 后台管理 | 控制台统计、文章管理（搜索/分页/分类筛选）、图片管理、个人信息设置 |
-| <img src="https://img.shields.io/badge/ZhipuAI-3859FF?style=flat-square&logoColor=white"/> AI 聊天 | 集成智谱 GLM-4-Flash 模型，浮动气泡 + 全屏双模式，流式输出 |
-| <img src="https://img.shields.io/badge/AI_摘要-6366f1?style=flat-square&logoColor=white"/> AI 摘要 | 文章卡片底部一键生成一句话摘要，服务端 + 本地双重缓存，零重复开销 |
+| <img src="https://img.shields.io/badge/ZhipuAI-3859FF?style=flat-square&logoColor=white"/> AI 聊天 | 集成智谱 GLM-4-Flash 模型，浮动气泡 + 全屏双模式，流式输出、上下文裁剪与超时保护 |
+| <img src="https://img.shields.io/badge/AI_摘要-6366f1?style=flat-square&logoColor=white"/> AI 摘要 | 文章卡片底部一键生成一句话摘要，服务端缓存（文章更新后自动失效），避免重复开销 |
 | <img src="https://img.shields.io/badge/Mermaid-FF3670?style=flat-square&logo=mermaid&logoColor=white"/> 图表 | 文章与 AI 聊天支持 Mermaid 流程图 / 时序图自动渲染，深浅主题适配，失败自动回退代码块 |
 | <img src="https://img.shields.io/badge/dynamic-6366f1?style=flat-square&label=Parallax&labelColor=6366f1&color=6366f1"/> 视差首页 | 动态视差滚动背景 + 鼠标 3D 倾斜交互，支持自定义背景图与标题 |
 | <img src="https://img.shields.io/badge/Framer-0055FF?style=flat-square&logo=framer&logoColor=white"/> 动画 | 页面过渡动画、卡片悬停效果、视差滚动、点赞微交互 |
@@ -126,7 +126,7 @@
 | **数据库** | Supabase (PostgreSQL + Auth + Storage + RLS) |
 | **Markdown** | react-markdown + remark-gfm + rehype-highlight + rehype-katex + Mermaid 12 |
 | **动画** | Framer Motion 12 + CSS Animations |
-| **AI** | ZhipuAI SDK (GLM-4-Flash, SSE 流式) |
+| **AI** | ZhipuAI SDK (GLM-4-Flash, 流式输出) |
 | **图片** | react-easy-crop (裁剪) + Supabase Storage (存储) |
 | **图标** | react-icons (Font Awesome 6) |
 | **代码高亮** | rehype-highlight（本地 GitHub 亮 / 暗双主题，无 CDN 依赖） |
@@ -253,7 +253,7 @@ CREATE TABLE profile (
 | `GET/POST` | `/api/article/[id]/like` | 点赞（RPC 原子自增，支持匿名访客） |
 | `POST` | `/api/article/[id]/summary` | AI 一句话摘要（限流 + 服务端缓存） |
 | `GET/PUT` | `/api/profile` | 个人信息（PUT 需登录） |
-| `POST` | `/api/chat` | AI 聊天 (SSE，跨实例限流) |
+| `POST` | `/api/chat` | AI 聊天（流式输出，跨实例限流） |
 | `POST` | `/api/auth/set-cookie` | 登录会话 |
 | `POST` | `/api/storage` | 上传图片（需登录，service role 落存储） |
 | `DELETE` | `/api/storage` | 删除图片（需登录） |
@@ -313,11 +313,22 @@ src/
 | 💬 浮动 | 页面右下角气泡 | 可拖拽，随时提问 |
 | 🖥️ 全屏 | `/ai-chat/fullscreen` | 历史记录 / 编辑消息 / 导出 Markdown / 重试 |
 
-基于智谱 GLM-4-Flash 模型，SSE 流式实时输出。
+基于智谱 GLM-4-Flash 模型，流式实时输出（`text/plain` chunk 流）。
+
+- 自动裁剪上下文：仅发送最近 20 条消息，并对历史消息按字符预算截断，长对话 / 长回复不会导致后续发送失败
+- 单条输入上限 2000 字；输出限制 `max_tokens`；服务端 45 秒超时并支持停止生成 / 断开连接时中止上游请求
+- 空回复（如首 token 前点停止）会被自动清理；请求失败时浮窗会恢复输入内容
+- 全屏页通过 `sessionStorage` 接收浮窗消息，不会把对话内容放进 URL；AI 消息渲染禁用原始 HTML，Mermaid 使用 `strict` 安全级别
+- 后台「功能开关」关闭 AI 聊天后，接口与 `/ai-chat/fullscreen` 同步不可用
 
 ### AI 摘要
 
-文章卡片底部信息栏内置「AI 摘要」入口（极简文字按钮），点击即可用 GLM-4-Flash 生成一句话摘要：结果写入数据库 `ai_summary` 字段（所有访客共享）并缓存在浏览器本地，重复点击零延迟、零模型开销；再次点击可折叠。接口按 IP 限流，防止密钥滥用。
+文章卡片底部信息栏内置「AI 摘要」入口（极简文字按钮），点击即可用 GLM-4-Flash 生成一句话摘要：结果写入数据库 `ai_summary` 字段（所有访客共享、并发请求同一篇文章会共享同一次模型调用），再次点击可折叠。修改文章标题或正文后缓存自动失效，下次点击重新生成。接口按可信 IP 限流、校验请求格式，并在后台关闭「AI 摘要」开关后同步禁用。
+
+对应本次 AI 修复的数据库迁移共两个（已含在 `schema.sql` 中，可重复执行）：
+
+- [`supabase/migrations/20261218000000_rate_limit_cleanup.sql`](./supabase/migrations/20261218000000_rate_limit_cleanup.sql)：限流表过期记录清理
+- [`supabase/migrations/20261218000100_ai_summary_column.sql`](./supabase/migrations/20261218000100_ai_summary_column.sql)：补齐 `articles.ai_summary` 摘要缓存字段（未添加时摘要无法写入缓存，每次点击都会重新调用模型）
 
 ### 文章阅读体验
 
@@ -339,7 +350,8 @@ src/
 - 🔒 数据库最小权限：仅公开 `SELECT`，文章/资料的增删改全部经 service role 落库，anon key 只读
 - 📤 图片上传走服务端鉴权接口（service role），杜绝匿名直传滥用
 - ❤️ 点赞使用 `increment_likes` RPC 原子自增（SECURITY DEFINER），无并发竞态；前端本地记录已赞，刷新不重复点赞
-- 🚦 AI 聊天 / 梗概接口跨实例限流（数据库 RPC 计数，进程内兜底），防止 API 密钥被盗刷
+- 🚦 AI 聊天 / 摘要接口跨实例限流（数据库 RPC 计数 + 进程兜底），按可信 IP 解析并清理过期计数；接口校验角色、长度与 `Content-Type`，后台开关与接口权限保持一致
+- 🛡️ AI 聊天内容不渲染原始 HTML（禁用 `rehypeRaw`），Mermaid 使用 `strict` 安全级别；摘要缓存随文章更新失效
 
 ---
 

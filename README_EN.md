@@ -71,8 +71,8 @@
 |---------|-------------|
 | <img src="https://img.shields.io/badge/Markdown-000000?style=flat-square&logo=markdown&logoColor=white"/> Writing | Full-featured Markdown editor with a toolbar for headings, lists, code blocks and images |
 | <img src="https://img.shields.io/badge/Supabase-3ECF8E?style=flat-square&logo=supabase&logoColor=white"/> Admin Panel | Dashboard stats, article management (search/pagination/category filter), image manager, profile settings |
-| <img src="https://img.shields.io/badge/ZhipuAI-3859FF?style=flat-square&logoColor=white"/> AI Chat | Zhipu GLM-4-Flash model, floating bubble + fullscreen modes, streaming output |
-| <img src="https://img.shields.io/badge/AI_Summary-6366f1?style=flat-square&logoColor=white"/> AI Summary | One-click one-line summary in the article card footer, with server-side + local caching |
+| <img src="https://img.shields.io/badge/ZhipuAI-3859FF?style=flat-square&logoColor=white"/> AI Chat | Zhipu GLM-4-Flash model, floating bubble + fullscreen modes, streaming output with context trimming and timeout protection |
+| <img src="https://img.shields.io/badge/AI_Summary-6366f1?style=flat-square&logoColor=white"/> AI Summary | One-click one-line summary in the article card footer, server-side cache (invalidated when the article changes) |
 | <img src="https://img.shields.io/badge/Mermaid-FF3670?style=flat-square&logo=mermaid&logoColor=white"/> Diagrams | Mermaid flow/sequence diagrams auto-rendered in articles & AI chat, both themes, falls back to code block on failure |
 | <img src="https://img.shields.io/badge/dynamic-6366f1?style=flat-square&label=Parallax&labelColor=6366f1&color=6366f1"/> Parallax Home | Dynamic parallax background + 3D mouse tilt, custom background & titles |
 | <img src="https://img.shields.io/badge/Framer-0055FF?style=flat-square&logo=framer&logoColor=white"/> Animations | Page transitions, card hover effects, parallax scrolling, like micro-interactions |
@@ -97,7 +97,7 @@
 | **Database** | Supabase (PostgreSQL + Auth + Storage + RLS) |
 | **Markdown** | react-markdown + remark-gfm + rehype-highlight + rehype-katex + Mermaid 12 |
 | **Animation** | Framer Motion 12 + CSS Animations |
-| **AI** | ZhipuAI SDK (GLM-4-Flash, SSE streaming) |
+| **AI** | ZhipuAI SDK (GLM-4-Flash, streaming) |
 | **Images** | react-easy-crop + Supabase Storage |
 | **Icons** | react-icons (Font Awesome 6) |
 | **Code Highlight** | rehype-highlight (local GitHub light/dark themes, no CDN) |
@@ -230,7 +230,7 @@ CREATE TABLE profile (
 | `GET/POST` | `/api/article/[id]/like` | Likes (atomic RPC, anonymous allowed) |
 | `POST` | `/api/article/[id]/summary` | AI one-line gist (rate-limited + server cache) |
 | `GET/PUT` | `/api/profile` | Profile (PUT requires login) |
-| `POST` | `/api/chat` | AI chat (SSE, cross-instance rate limiting) |
+| `POST` | `/api/chat` | AI chat (streaming, cross-instance rate limiting) |
 | `POST` | `/api/auth/set-cookie` | Login session |
 | `POST` | `/api/storage` | Upload image (login required, service role storage) |
 | `DELETE` | `/api/storage` | Delete image (login required) |
@@ -290,11 +290,22 @@ Background scrolls with an offset, and mouse hover creates 3D tilt + parallax. T
 | 💬 Floating | Bottom-left bubble | Draggable, ask anytime |
 | 🖥️ Fullscreen | `/ai-chat/fullscreen` | History / edit message / export Markdown / retry |
 
-Built on the Zhipu GLM-4-Flash model with SSE streaming.
+Built on the Zhipu GLM-4-Flash model with streaming output (`text/plain` chunked stream).
+
+- Automatic context trimming: only the latest 20 messages are sent, with history truncated by a character budget, so long conversations or long replies never break later turns
+- 2000-character input limit, `max_tokens` output cap, 45s server timeout; stopping generation or disconnecting aborts the upstream request
+- Empty replies (e.g. stop before the first token) are cleaned up; failed sends in the floating panel restore the input
+- The fullscreen page receives the handoff through `sessionStorage` (no conversation data in URLs); AI messages are rendered without raw HTML, and Mermaid runs in `strict` security mode
+- Disabling "AI Chat" in the admin feature switches also disables the API and `/ai-chat/fullscreen`
 
 ### AI One-Line Summary
 
-The article card footer has an "AI Summary" entry (a minimal text button). Clicking it generates a one-line summary with GLM-4-Flash: the result is stored in the database `ai_summary` column (shared by all visitors) and cached in the browser, so repeated clicks are instant and cost nothing; click again to collapse. The endpoint is IP rate-limited to prevent API key abuse.
+The article card footer has an "AI Summary" entry (a minimal text button). Clicking it generates a one-line summary with GLM-4-Flash: the result is stored in the database `ai_summary` column (shared by all visitors, and concurrent requests for the same article share one model call); click again to collapse. Changing an article's title or body invalidates the cache so the next click regenerates it. The endpoint uses trusted-IP rate limiting, validates request format, and is disabled together with the "AI Summary" admin toggle.
+
+Two database migrations accompany this AI fix (both are included in `schema.sql` and are idempotent):
+
+- [`supabase/migrations/20261218000000_rate_limit_cleanup.sql`](./supabase/migrations/20261218000000_rate_limit_cleanup.sql): cleanup of expired rate-limit rows
+- [`supabase/migrations/20261218000100_ai_summary_column.sql`](./supabase/migrations/20261218000100_ai_summary_column.sql): adds the `articles.ai_summary` cache column (without it summaries cannot be cached and every click calls the model again)
 
 ### Reading Experience
 
@@ -316,7 +327,8 @@ The article card footer has an "AI Summary" entry (a minimal text button). Click
 - 🔒 Least-privilege database: public `SELECT` only; article/profile writes go through the service role; the anon key is read-only
 - 📤 Image uploads go through the authenticated server API (service role), preventing anonymous abuse
 - ❤️ Likes use the atomic `increment_likes` RPC (SECURITY DEFINER), no race conditions; local dedup prevents repeat likes on refresh
-- 🚦 Cross-instance AI chat / summary rate limiting (database RPC count, in-memory fallback) to prevent API key abuse
+- 🚦 Cross-instance AI chat / summary rate limiting (database RPC count + in-memory fallback) with trusted-IP parsing and expired-row cleanup; endpoints validate roles, lengths and `Content-Type`, and admin feature switches are enforced server-side
+- 🛡️ AI chat content never renders raw HTML (`rehypeRaw` disabled) and Mermaid runs in `strict` mode; summary cache is invalidated when an article changes
 
 ---
 
