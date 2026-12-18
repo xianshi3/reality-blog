@@ -1,10 +1,6 @@
 import ImageWithLoader from "@/components/common/ImageWithLoader";
-import {
-  FaUser,
-  FaGithub,
-  FaXTwitter,
-  FaEnvelope,
-} from "react-icons/fa6";
+import EmailCopyButton from "@/components/common/EmailCopyButton";
+import { FaUser, FaGithub, FaXTwitter } from "react-icons/fa6";
 import { SiZhihu, SiJuejin, SiBilibili } from "react-icons/si";
 import type { Profile } from "@/types/profile";
 
@@ -12,7 +8,6 @@ interface SocialLink {
   href: string;
   label: string;
   Icon: React.ComponentType<{ className?: string }>;
-  external: boolean;
 }
 
 /**
@@ -31,24 +26,24 @@ export default function ProfileCard({
 }) {
   const socialLinks: SocialLink[] = p
     ? [
-        { href: p.github_url?.trim() ?? "", label: "GitHub", Icon: FaGithub, external: true },
-        { href: p.twitter_url?.trim() ?? "", label: "X", Icon: FaXTwitter, external: true },
-        { href: p.zhihu_url?.trim() ?? "", label: "知乎", Icon: SiZhihu, external: true },
-        { href: p.juejin_url?.trim() ?? "", label: "掘金", Icon: SiJuejin, external: true },
-        { href: p.bilibili_url?.trim() ?? "", label: "B站", Icon: SiBilibili, external: true },
-        {
-          href: p.email?.trim() ? `mailto:${p.email.trim()}` : "",
-          label: "邮箱",
-          Icon: FaEnvelope,
-          external: false,
-        },
+        { href: p.github_url?.trim() ?? "", label: "GitHub", Icon: FaGithub },
+        { href: p.twitter_url?.trim() ?? "", label: "X", Icon: FaXTwitter },
+        { href: p.zhihu_url?.trim() ?? "", label: "知乎", Icon: SiZhihu },
+        { href: p.juejin_url?.trim() ?? "", label: "掘金", Icon: SiJuejin },
+        { href: p.bilibili_url?.trim() ?? "", label: "B站", Icon: SiBilibili },
       ].filter((link) => link.href)
     : [];
+  const email = p?.email?.trim() ?? "";
 
   const name = p?.name?.trim() || "Reality";
   const title = p?.title?.trim() || "Full Stack Developer";
-  const hasSocials = socialLinks.length > 0;
-  const hasOddSocials = socialLinks.length % 2 === 1;
+  const socialTotal = socialLinks.length + (email ? 1 : 0);
+  const hasSocials = socialTotal > 0;
+  const hasOddSocials = socialTotal % 2 === 1;
+  const socialButtonClass = (isLast: boolean) =>
+    `inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-200/80 bg-white/60 px-2 py-1.5 text-[11px] font-medium text-gray-500 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#566b82]/35 hover:bg-[#566b82] hover:text-white hover:shadow-sm dark:border-white/[0.07] dark:bg-white/[0.03] dark:text-gray-400 dark:hover:border-transparent dark:hover:bg-[#a9bccc] dark:hover:text-[#1c1f26] ${
+      hasOddSocials && isLast ? "col-span-2" : ""
+    }`;
 
   return (
     <div className={`side-card ${className ?? ""}`}>
@@ -109,25 +104,30 @@ export default function ProfileCard({
             </div>
 
             <div className="mt-3 grid grid-cols-2 gap-1.5">
-              {socialLinks.map(({ href, label, Icon, external }, index) => (
+              {socialLinks.map(({ href, label, Icon }, index) => (
                 <a
                   key={label}
                   href={href}
-                  {...(external
-                    ? { target: "_blank", rel: "noopener noreferrer" }
-                    : {})}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   aria-label={label}
                   title={label}
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-200/80 bg-white/60 px-2 py-1.5 text-[11px] font-medium text-gray-500 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#566b82]/35 hover:bg-[#566b82] hover:text-white hover:shadow-sm dark:border-white/[0.07] dark:bg-white/[0.03] dark:text-gray-400 dark:hover:border-transparent dark:hover:bg-[#a9bccc] dark:hover:text-[#1c1f26] ${
-                    hasOddSocials && index === socialLinks.length - 1
-                      ? "col-span-2"
-                      : ""
-                  }`}
+                  className={socialButtonClass(
+                    index === socialTotal - 1
+                  )}
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0" />
                   <span>{label}</span>
                 </a>
               ))}
+              {email && (
+                <EmailCopyButton
+                  email={email}
+                  className={socialButtonClass(
+                    socialLinks.length === socialTotal - 1
+                  )}
+                />
+              )}
             </div>
           </>
         )}
