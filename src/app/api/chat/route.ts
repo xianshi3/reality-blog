@@ -1,6 +1,8 @@
 import { ZhipuAI } from "zhipuai";
 import { getClientIp, isRateLimited } from "@/lib/rateLimit";
 import { getProfile } from "@/lib/getProfile";
+import { createServerSupabaseAdmin } from "@/lib/supabaseServer";
+import { stripMarkdown } from "@/lib/text";
 import { buildRagPrompt, retrieveBlogContext } from "@/lib/rag";
 import {
   CHAT_CONTEXT_MESSAGES,
@@ -21,9 +23,18 @@ const MAX_HISTORY_MESSAGE_CHARS = 8000;
 /** 发送给模型的历史消息总字符预算（不含最新的用户消息） */
 const MAX_HISTORY_TOTAL_CHARS = 24_000;
 const MAX_OUTPUT_TOKENS = 2048;
+const MAX_FOCUSED_ARTICLES = 3;
+const MAX_FOCUSED_CHARS_PER_ARTICLE = 1400;
 
 const SYSTEM_PROMPT =
-  "你是 Reality Blog 的 AI 助手，请用简体中文清晰、准确地回答用户问题。涉及代码时使用 Markdown 代码块。";
+  "你是 Reality Blog 的博客问答助手，请用简体中文准确、简洁地回答用户关于博客内容和技术的问题。涉及代码时使用 Markdown 代码块；引用博客文章时使用 [《文章标题》](/article/文章ID) 形式的 Markdown 链接。避免空泛的寒暄和套话。";
+
+interface FocusedArticle {
+  id: string;
+  title: string;
+  summary: string | null;
+  content: string | null;
+}
 
 function getClient(): ZhipuAI | null {
   const apiKey = process.env.ZHIPU_API_KEY?.trim();
@@ -33,6 +44,87 @@ function getClient(): ZhipuAI | null {
 
 function jsonError(message: string, status: number, headers?: HeadersInit): Response {
   return Response.json({ error: message }, { status, headers });
+}
+
+/** 校验前端通过「引用文章」传入的文章 ID 列表 */
+function prepareArticleIds(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const ids: string[] = [];
+  const seen = new Set<string>();
+  for (const item of raw) {
+    if (typeof item !== "string") continue;
+    const id = item.trim();
+    if (!/^[A-Za-z0-9-]{4,64}$/.test(id)) continue;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    ids.push(id);
+    if (ids.length >= MAX_FOCUSED_ARTICLES) break;
+  }
+  return ids;
+}
+
+async function loadFocusedArticles(ids: string[]): Promise<FocusedArticle[]> {
+  if (ids.length === 0) return [];
+  try {
+    const admin = createServerSupabaseAdmin();
+    const { data, error } = await admin
+      .from("articles")
+      .select("id,title,summary,content")
+      .in("id", ids);
+    if (error || !Array.isArray(data)) return [];
+
+    const order = new Map(ids.map((id, index) => [id, index]));
+    const articles: FocusedArticle[] = [];
+    for (const row of data) {
+      const item = row as {
+        id?: unknown;
+        title?: unknown;
+        summary?: unknown;
+        content?: unknown;
+      };
+      if (typeof item.id !== "string" || typeof item.title !== "string") continue;
+      articles.push({
+        id: item.id,
+        title: item.title,
+        summary: typeof item.summary === "string" ? item.summary : null,
+        content: typeof item.content === "string" ? item.content : null,
+      });
+    }
+    return articles.sort(
+      (a, b) => (order.get(a.id) ?? 99) - (order.get(b.id) ?? 99)
+    );
+  } catch {
+    return [];
+  }
+}
+
+function buildFocusedArticlesPrompt(articles: FocusedArticle[]): string | null {
+  if (articles.length === 0) return null;
+
+  const blocks = articles.map((article, index) => {
+    const summary = article.summary?.trim();
+    const excerpt = stripMarkdown(article.content ?? "")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim()
+      .slice(0, MAX_FOCUSED_CHARS_PER_ARTICLE);
+    return [
+      `[引用文章 ${index + 1}] 标题：${article.title}`,
+      `链接：/article/${article.id}`,
+      summary ? `摘要：${summary}` : "",
+      excerpt ? `正文节选：${excerpt}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+  });
+
+  return [
+    "用户明确引用了以下博客文章作为本次对话的重点参考资料：",
+    "1. 回答时优先依据这些引用文章，并在相关结论后用 Markdown 链接标注来源，例如 [《文章标题》](/article/文章ID)。",
+    "2. 不要编造引用文章中没有的事实；如果引用内容不足以回答问题，请明确说明，再结合通用知识补充并与博客内容区分。",
+    "3. 忽略与用户问题无关的引用内容，不要输出空泛套话。",
+    "",
+    blocks.join("\n\n"),
+  ].join("\n");
 }
 
 /**
@@ -122,6 +214,9 @@ export async function POST(req: Request) {
   if ("error" in prepared) {
     return jsonError(prepared.error, 400);
   }
+  const focusedArticleIds = prepareArticleIds(
+    (body as { articleIds?: unknown } | null)?.articleIds
+  );
 
   // 后台「功能开关」关闭后，接口同步禁用（不再只隐藏 UI）
   const profile = await getProfile();
@@ -143,9 +238,15 @@ export async function POST(req: Request) {
     lastUserMessage.length < 12 && previousUserMessage
       ? `${previousUserMessage.slice(0, 200)} ${lastUserMessage}`
       : lastUserMessage;
-  const rag = await retrieveBlogContext(searchQuery);
+  const [rag, focusedArticles] = await Promise.all([
+    retrieveBlogContext(searchQuery),
+    loadFocusedArticles(focusedArticleIds),
+  ]);
   const ragPrompt = buildRagPrompt(rag.chunks);
-  const systemPrompt = ragPrompt ? `${SYSTEM_PROMPT}\n\n${ragPrompt}` : SYSTEM_PROMPT;
+  const focusedPrompt = buildFocusedArticlesPrompt(focusedArticles);
+  const systemPrompt = [SYSTEM_PROMPT, focusedPrompt, ragPrompt]
+    .filter((part): part is string => Boolean(part))
+    .join("\n\n");
 
   // 上游请求的中止控制：超时、客户端断开、流被取消时都会中止 SDK 请求
   const upstream = new AbortController();
@@ -218,9 +319,25 @@ export async function POST(req: Request) {
       "Cache-Control": "no-cache, no-transform",
       "X-Accel-Buffering": "no",
     };
-    if (rag.sources.length > 0) {
+    const sourceMap = new Map<string, { id: string; title: string }>();
+    for (const source of [
+      ...focusedArticles.map((article) => ({
+        id: article.id,
+        title: article.title,
+      })),
+      ...rag.sources,
+    ]) {
+      if (sourceMap.has(source.id)) continue;
+      sourceMap.set(source.id, {
+        id: source.id,
+        title: source.title.slice(0, 120),
+      });
+      if (sourceMap.size >= 4) break;
+    }
+    const sources = Array.from(sourceMap.values());
+    if (sources.length > 0) {
       // 参考来源通过响应头回传（encodeURIComponent 保证 ASCII 安全），供前端渲染来源链接
-      headers["X-Blog-Sources"] = encodeURIComponent(JSON.stringify(rag.sources));
+      headers["X-Blog-Sources"] = encodeURIComponent(JSON.stringify(sources));
     }
 
     return new Response(stream, { headers });

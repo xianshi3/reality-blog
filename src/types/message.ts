@@ -6,8 +6,18 @@ export interface ChatSource {
 }
 
 export interface Message {
-  role: "user" | "assistant";  // 角色可以是 'user' 或 'assistant'
-  content: string;            // 消息内容是一个字符串
-  /** RAG 检索命中的博客文章来源（仅 assistant 消息可能有） */
+  role: "user" | "assistant";
+  content: string;
+  /** RAG 检索命中的博客文章来源，仅 assistant 消息会携带 */
   sources?: ChatSource[];
+}
+
+/** 全屏聊天文章库使用的轻量文章信息 */
+export interface ChatArticle {
+  id: string;
+  title: string;
+  summary: string;
+  category: string;
+  date: string;
+  tags: string[];
 }
