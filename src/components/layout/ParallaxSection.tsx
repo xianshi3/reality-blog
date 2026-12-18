@@ -33,9 +33,7 @@ export default function ParallaxSection({
   backgroundImage,
   children,
 }: ParallaxSectionProps) {
-  const [isMobile, setIsMobile] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
   // 记录优化接口失败时的源图地址，失败后回退原图；源图变化时自动恢复优化地址
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
@@ -43,10 +41,8 @@ export default function ParallaxSection({
   const bgRef = useRef<HTMLDivElement>(null);
   const shadeRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const cursorRef = useRef<HTMLDivElement>(null);
 
   const scrollYRef = useRef(0);
-  const pointerRef = useRef({ x: 0, y: 0 });
   /** 鼠标目标归一化偏移（-0.5 ~ 0.5） */
   const mouseTargetRef = useRef({ x: 0, y: 0 });
   /** 当前平滑后的鼠标偏移 */
@@ -129,15 +125,6 @@ export default function ParallaxSection({
       }
     }
 
-    // 自定义鼠标指针：位置直接跟随光标，透明度跟随悬停缓冲值淡入淡出
-    const cursor = cursorRef.current;
-    if (cursor) {
-      const pos = pointerRef.current;
-      cursor.style.left = `${pos.x}px`;
-      cursor.style.top = `${pos.y}px`;
-      cursor.style.opacity = hover > 0.005 ? hover.toFixed(3) : "0";
-    }
-
     return !mouseSettled || !hoverSettled;
   }, []);
 
@@ -161,19 +148,14 @@ export default function ParallaxSection({
 
   // 移动端判断 + 卸载时清理 rAF
   useEffect(() => {
-    setIsMounted(true);
     const checkMobile = () => {
       const mobile = window.innerWidth < 768;
       isMobileRef.current = mobile;
-      setIsMobile(mobile);
       if (mobile) {
         hoverTargetRef.current = 0;
         hoverCurrentRef.current = 0;
         mouseTargetRef.current = { x: 0, y: 0 };
         mouseCurrentRef.current = { x: 0, y: 0 };
-        if (containerRef.current) containerRef.current.style.cursor = "auto";
-        const cursor = cursorRef.current;
-        if (cursor) cursor.style.opacity = "0";
       }
       schedule();
     };
@@ -222,14 +204,11 @@ export default function ParallaxSection({
   const updatePointer = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = containerRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const point = {
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top,
-    };
-    pointerRef.current = point;
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
     mouseTargetRef.current = {
-      x: (point.x - rect.width / 2) / rect.width,
-      y: (point.y - rect.height / 2) / rect.height,
+      x: (x - rect.width / 2) / rect.width,
+      y: (y - rect.height / 2) / rect.height,
     };
   };
 
@@ -243,7 +222,6 @@ export default function ParallaxSection({
     if (isMobileRef.current) return;
     updatePointer(e);
     hoverTargetRef.current = 1;
-    if (containerRef.current) containerRef.current.style.cursor = "none";
     schedule();
   };
 
@@ -252,7 +230,6 @@ export default function ParallaxSection({
     // 目标值归零，由 rAF 平滑回到初始状态，避免突然跳回
     hoverTargetRef.current = 0;
     mouseTargetRef.current = { x: 0, y: 0 };
-    if (containerRef.current) containerRef.current.style.cursor = "auto";
     schedule();
   };
 
@@ -304,29 +281,6 @@ export default function ParallaxSection({
         </div>
       </div>
 
-      {/* 自定义鼠标指针 - 替代系统指针；位置与透明度由 rAF 直接更新 */}
-      {isMounted && !isMobile && (
-        <div
-          ref={cursorRef}
-          aria-hidden
-          className="absolute z-50 pointer-events-none"
-          style={{
-            left: 0,
-            top: 0,
-            opacity: 0,
-            transform: "translate(-50%, -50%)",
-          }}
-        >
-          <div className="flex flex-col items-center">
-            <div className="w-4 h-4 rounded-full border-2 border-white bg-white/20 backdrop-blur-sm flex items-center justify-center">
-              <div className="w-1 h-1 rounded-full bg-white animate-pulse" />
-            </div>
-            <span className="text-xs text-white/80 mt-2 whitespace-nowrap bg-black/30 px-2 py-1 rounded-md backdrop-blur-sm">
-              Reality Blog
-            </span>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
