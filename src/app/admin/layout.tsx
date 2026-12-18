@@ -16,6 +16,7 @@ import {
   FaChevronRight,
   FaSun,
   FaMoon,
+  FaBrain,
 } from "react-icons/fa6";
 import ThemeToggle from "@/components/layout/ThemeToggle";
 import "./admin.css";
@@ -41,6 +42,7 @@ const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
       { href: "/admin/create", label: "写文章", icon: FaPenToSquare },
       { href: "/admin/articles", label: "文章管理", icon: FaNewspaper },
       { href: "/admin/images", label: "图片管理", icon: FaImages },
+      { href: "/admin/ai", label: "AI 知识库", icon: FaBrain },
     ],
   },
   {

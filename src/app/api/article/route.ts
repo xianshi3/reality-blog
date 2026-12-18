@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabaseAdmin, requireUser } from '@/lib/supabaseServer';
+import { removeArticleFromIndex, syncArticleToIndex, type ArticleForIndex } from '@/lib/rag';
 
 export async function POST(req: Request) {
   const user = await requireUser();
@@ -16,6 +17,14 @@ export async function POST(req: Request) {
       .single();
 
     if (error) throw error;
+
+    // 保存成功后同步知识库索引，失败不影响文章保存（例如尚未执行知识库迁移）
+    try {
+      await syncArticleToIndex(data as ArticleForIndex);
+    } catch (syncError) {
+      console.warn('Sync article index failed:', syncError);
+    }
+
     return NextResponse.json(data);
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
@@ -66,6 +75,13 @@ export async function PUT(req: Request) {
       }
     }
 
+    // 更新后同步知识库索引（失败不影响保存）
+    try {
+      await syncArticleToIndex(data as ArticleForIndex);
+    } catch (syncError) {
+      console.warn('Sync article index failed:', syncError);
+    }
+
     return NextResponse.json(data);
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
@@ -86,6 +102,13 @@ export async function DELETE(req: Request) {
       .eq('id', id);
 
     if (error) throw error;
+
+    try {
+      await removeArticleFromIndex(id);
+    } catch (cleanupError) {
+      console.warn('Remove article index failed:', cleanupError);
+    }
+
     return NextResponse.json({ success: true });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });

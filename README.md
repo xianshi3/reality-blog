@@ -72,6 +72,7 @@
 | <img src="https://img.shields.io/badge/Markdown-000000?style=flat-square&logo=markdown&logoColor=white"/> 写作 | 全功能 Markdown 编辑器，工具栏一键插入标题、列表、代码块、图片语法 |
 | <img src="https://img.shields.io/badge/Supabase-3ECF8E?style=flat-square&logo=supabase&logoColor=white"/> 后台管理 | 控制台统计、文章管理（搜索/分页/分类筛选）、图片管理、个人信息设置 |
 | <img src="https://img.shields.io/badge/ZhipuAI-3859FF?style=flat-square&logoColor=white"/> AI 聊天 | 集成智谱 GLM-4-Flash 模型，浮动气泡 + 全屏双模式，流式输出、上下文裁剪与超时保护 |
+| <img src="https://img.shields.io/badge/RAG-10B981?style=flat-square&logo=databricks&logoColor=white"/> AI 知识库 | 博客文章自动建立 RAG 索引：聊天基于文章内容回答并附参考链接，后台 `/admin/ai` 一键重建；支持 BM25 关键词检索与可选向量检索 |
 | <img src="https://img.shields.io/badge/AI_摘要-6366f1?style=flat-square&logoColor=white"/> AI 摘要 | 文章卡片底部一键生成一句话摘要，服务端缓存（文章更新后自动失效），避免重复开销 |
 | <img src="https://img.shields.io/badge/Mermaid-FF3670?style=flat-square&logo=mermaid&logoColor=white"/> 图表 | 文章与 AI 聊天支持 Mermaid 流程图 / 时序图自动渲染，深浅主题适配，失败自动回退代码块 |
 | <img src="https://img.shields.io/badge/dynamic-6366f1?style=flat-square&label=Parallax&labelColor=6366f1&color=6366f1"/> 视差首页 | 动态视差滚动背景 + 鼠标 3D 倾斜交互，支持自定义背景图与标题 |
@@ -126,7 +127,7 @@
 | **数据库** | Supabase (PostgreSQL + Auth + Storage + RLS) |
 | **Markdown** | react-markdown + remark-gfm + rehype-highlight + rehype-katex + Mermaid 12 |
 | **动画** | Framer Motion 12 + CSS Animations |
-| **AI** | ZhipuAI SDK (GLM-4-Flash, 流式输出) |
+| **AI** | ZhipuAI SDK (GLM-4-Flash 流式输出) + RAG（BM25 关键词检索 / 可选 pgvector 向量检索） |
 | **图片** | react-easy-crop (裁剪) + Supabase Storage (存储) |
 | **图标** | react-icons (Font Awesome 6) |
 | **代码高亮** | rehype-highlight（本地 GitHub 亮 / 暗双主题，无 CDN 依赖） |
@@ -253,7 +254,8 @@ CREATE TABLE profile (
 | `GET/POST` | `/api/article/[id]/like` | 点赞（RPC 原子自增，支持匿名访客） |
 | `POST` | `/api/article/[id]/summary` | AI 一句话摘要（限流 + 服务端缓存） |
 | `GET/PUT` | `/api/profile` | 个人信息（PUT 需登录） |
-| `POST` | `/api/chat` | AI 聊天（流式输出，跨实例限流） |
+| `POST` | `/api/chat` | AI 聊天（流式输出 + RAG 博客知识库检索，跨实例限流） |
+| `GET` / `POST` | `/api/ai/reindex` | 查看 / 重建 AI 知识库索引（仅管理员） |
 | `POST` | `/api/auth/set-cookie` | 登录会话 |
 | `POST` | `/api/storage` | 上传图片（需登录，service role 落存储） |
 | `DELETE` | `/api/storage` | 删除图片（需登录） |
@@ -287,7 +289,7 @@ src/
 │   ├── github/             # GitHub 项目展示组件
 │   └── admin/              # 管理后台组件
 ├── config/                 # 站点配置（GitHub 精选仓库、主域名与站点地址）
-├── lib/                    # 工具库（Supabase 客户端, 上传, GitHub API, Markdown 渲染配置）
+├── lib/                    # 工具库（Supabase 客户端, 上传, GitHub API, Markdown 渲染配置, RAG / Embedding）
 ├── types/                  # TypeScript 类型
 └── proxy.ts                # 认证代理（Next.js 16 Proxy 约定，调用 getUser() 验签判断会话）
 ```
@@ -321,14 +323,22 @@ src/
 - 全屏页通过 `sessionStorage` 接收浮窗消息，不会把对话内容放进 URL；AI 消息渲染禁用原始 HTML，Mermaid 使用 `strict` 安全级别
 - 后台「功能开关」关闭 AI 聊天后，接口与 `/ai-chat/fullscreen` 同步不可用
 
+**RAG 知识库问答（最新）**：
+
+- 文章正文按 800 字左右分块存入 `article_chunks`；新建 / 更新 / 删除文章时自动同步索引，后台「AI 知识库」页面（`/admin/ai`）可查看索引状态并一键重建
+- 聊天时先检索相关文章片段并注入系统提示，回答附带 `/article/{id}` 引用链接，前端在消息下方展示「参考文章」来源标签
+- 检索策略：默认使用中文二元组 BM25 关键词检索（无需额外扩展）；如已配置可用的 embedding 并在后台重建索引生成向量，则优先走向量相似度检索（`match_article_chunks`），失败自动回退到关键词检索
+- 默认 embedding 走智谱 `embedding-3`，账号没有额度时会自动回退（不会影响聊天）；可通过 `EMBEDDING_MODEL` / `EMBEDDING_API_KEY` / `EMBEDDING_API_URL` 配置兼容接口，`EMBEDDING_DISABLED=1` 关闭向量通道
+
 ### AI 摘要
 
 文章卡片底部信息栏内置「AI 摘要」入口（极简文字按钮），点击即可用 GLM-4-Flash 生成一句话摘要：结果写入数据库 `ai_summary` 字段（所有访客共享、并发请求同一篇文章会共享同一次模型调用），再次点击可折叠。修改文章标题或正文后缓存自动失效，下次点击重新生成。接口按可信 IP 限流、校验请求格式，并在后台关闭「AI 摘要」开关后同步禁用。
 
-对应本次 AI 修复的数据库迁移共两个（已含在 `schema.sql` 中，可重复执行）：
+对应本次 AI 升级的数据库迁移（已含在 `schema.sql` 中，可重复执行）：
 
-- [`supabase/migrations/20261218000000_rate_limit_cleanup.sql`](./supabase/migrations/20261218000000_rate_limit_cleanup.sql)：限流表过期记录清理
-- [`supabase/migrations/20261218000100_ai_summary_column.sql`](./supabase/migrations/20261218000100_ai_summary_column.sql)：补齐 `articles.ai_summary` 摘要缓存字段（未添加时摘要无法写入缓存，每次点击都会重新调用模型）
+- [`supabase/migrations/20261218000000_rate_limit_cleanup.sql`](./supabase/migrations/20261218000000_rate_limit_cleanup.sql)：限流表 / 跨实例限流函数与过期记录清理
+- [`supabase/migrations/20261218000100_ai_summary_column.sql`](./supabase/migrations/20261218000100_ai_summary_column.sql)：补齐 `articles.ai_summary` 摘要缓存字段
+- [`supabase/migrations/20261218000200_rag_index.sql`](./supabase/migrations/20261218000200_rag_index.sql)：RAG 知识库 `article_chunks` 表、`pg_trgm` 与 `pgvector` 扩展、关键词 / 向量检索函数
 
 ### 文章阅读体验
 

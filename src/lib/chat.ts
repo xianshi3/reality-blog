@@ -6,6 +6,8 @@
  * 前端发送前裁剪，后端再做一次防御性裁剪，只对「最新一条用户消息」做严格长度限制。
  */
 
+import type { ChatSource } from "@/types/message";
+
 export type ChatRole = "user" | "assistant";
 
 export interface ChatTurn {
@@ -43,6 +45,30 @@ export function buildChatRequestMessages(
   }
 
   return recent;
+}
+
+/** 解析 `/api/chat` 响应头里的 RAG 参考来源（服务端 encodeURIComponent 过的 JSON） */
+export function parseChatSourcesHeader(value: string | null): ChatSource[] | undefined {
+  if (!value) return undefined;
+
+  try {
+    const parsed: unknown = JSON.parse(decodeURIComponent(value));
+    if (!Array.isArray(parsed)) return undefined;
+
+    const sources: ChatSource[] = [];
+    for (const item of parsed) {
+      if (!item || typeof item !== "object") continue;
+      const { id, title } = item as { id?: unknown; title?: unknown };
+      if (typeof id !== "string" || typeof title !== "string") continue;
+      if (!/^[A-Za-z0-9-]{4,64}$/.test(id)) continue;
+      if (sources.some((source) => source.id === id)) continue;
+      sources.push({ id, title: title.slice(0, 120) });
+      if (sources.length >= 4) break;
+    }
+    return sources.length > 0 ? sources : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** 从失败的 AI 接口响应中提取可读的错误信息（后端返回 JSON `{ error }`） */

@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import MermaidDiagram from "@/components/common/MermaidDiagram";
 import { markdownToText, getMermaidCode, getChildCodeClassName } from "@/lib/markdownText";
 import { chatRemarkPlugins, chatRehypePlugins } from "@/lib/markdownPlugins";
-import { buildChatRequestMessages, readApiError, CHAT_MAX_INPUT_CHARS } from "@/lib/chat";
+import { buildChatRequestMessages, parseChatSourcesHeader, readApiError, CHAT_MAX_INPUT_CHARS } from "@/lib/chat";
 import styles from "./fullscreen-chat.module.css";
 
 import { HiOutlineHome, HiOutlineSparkles, HiOutlinePlus, HiOutlineClock, HiOutlineDownload, HiOutlineSearch, HiOutlineX, HiOutlineChatAlt2, HiOutlineLightningBolt, HiOutlineCode, HiOutlineChevronLeft, HiOutlineChevronRight } from "react-icons/hi";
@@ -21,6 +22,8 @@ type Message = {
   content: string;
   id: string;
   timestamp: number;
+  /** RAG 检索命中的博客文章来源 */
+  sources?: { id: string; title: string }[];
 };
 
 type Conversation = {
@@ -73,6 +76,21 @@ function setCurrentId(id: string | null) {
     if (id) localStorage.setItem(CURRENT_ID_KEY, id);
     else localStorage.removeItem(CURRENT_ID_KEY);
   } catch {}
+}
+
+function sanitizeSources(raw: unknown): Message["sources"] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const sources: { id: string; title: string }[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const { id, title } = item as { id?: unknown; title?: unknown };
+    if (typeof id !== "string" || typeof title !== "string") continue;
+    if (!/^[A-Za-z0-9-]{4,64}$/.test(id)) continue;
+    if (sources.some((source) => source.id === id)) continue;
+    sources.push({ id, title: title.slice(0, 120) });
+    if (sources.length >= 4) break;
+  }
+  return sources.length > 0 ? sources : undefined;
 }
 
 function generateTitle(msgs: Message[]): string {
@@ -280,10 +298,11 @@ function ChatContent() {
           const formatted: Message[] = [];
           parsed.forEach((item, i) => {
             if (!item || typeof item !== "object") return;
-            const { role, content, timestamp } = item as {
+            const { role, content, timestamp, sources } = item as {
               role?: unknown;
               content?: unknown;
               timestamp?: unknown;
+              sources?: unknown;
             };
             if (role !== "user" && role !== "assistant") return;
             if (typeof content !== "string") return;
@@ -293,6 +312,7 @@ function ChatContent() {
               content,
               id: generateId(),
               timestamp: typeof timestamp === "number" ? timestamp : Date.now() + i,
+              sources: role === "assistant" ? sanitizeSources(sources) : undefined,
             });
           });
           if (formatted.length > 0) {
@@ -420,6 +440,15 @@ function ChatContent() {
 
       if (!res.ok) throw new Error(await readApiError(res));
       if (!res.body) throw new Error("响应为空，请重试");
+
+      const sources = parseChatSourcesHeader(res.headers.get("x-blog-sources"));
+      if (sources) {
+        setMessages(prev =>
+          prev.map(msg =>
+            msg.id === assistantMsg.id ? { ...msg, sources } : msg
+          )
+        );
+      }
 
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
@@ -880,27 +909,45 @@ function ChatContent() {
                             <span></span>
                           </div>
                         ) : msg.role === "assistant" ? (
-                          <ReactMarkdown
-                            remarkPlugins={chatRemarkPlugins}
-                            rehypePlugins={chatRehypePlugins}
-                            components={{
-                              code: CodeBlock,
-                              pre: (props) => {
-                                const children = props.children;
-                                const mermaidCode = getMermaidCode(children);
-                                if (mermaidCode !== null) {
-                                  return <MermaidDiagram code={mermaidCode} />;
-                                }
-                                const childClassName = getChildCodeClassName(children);
-                                if (typeof childClassName === "string" && /language-/.test(childClassName)) {
-                                  return <>{children}</>;
-                                }
-                                return <pre>{children}</pre>;
-                              },
-                            }}
-                          >
-                            {msg.content}
-                          </ReactMarkdown>
+                          <>
+                            <ReactMarkdown
+                              remarkPlugins={chatRemarkPlugins}
+                              rehypePlugins={chatRehypePlugins}
+                              components={{
+                                code: CodeBlock,
+                                pre: (props) => {
+                                  const children = props.children;
+                                  const mermaidCode = getMermaidCode(children);
+                                  if (mermaidCode !== null) {
+                                    return <MermaidDiagram code={mermaidCode} />;
+                                  }
+                                  const childClassName = getChildCodeClassName(children);
+                                  if (typeof childClassName === "string" && /language-/.test(childClassName)) {
+                                    return <>{children}</>;
+                                  }
+                                  return <pre>{children}</pre>;
+                                },
+                              }}
+                            >
+                              {msg.content}
+                            </ReactMarkdown>
+                            {msg.sources && msg.sources.length > 0 && (
+                              <div className="mt-3 border-t border-white/15 pt-2">
+                                <div className="mb-1 text-[11px] opacity-60">参考文章</div>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {msg.sources.map((source) => (
+                                    <Link
+                                      key={source.id}
+                                      href={`/article/${source.id}`}
+                                      className="inline-flex max-w-full truncate rounded-full bg-white/10 px-2.5 py-0.5 text-xs opacity-90 transition-opacity hover:opacity-100 hover:underline"
+                                    >
+                                      {source.title}
+                                    </Link>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </>
                         ) : (
                           <p>{msg.content}</p>
                         )}

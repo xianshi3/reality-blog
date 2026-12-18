@@ -1,6 +1,7 @@
 import { ZhipuAI } from "zhipuai";
 import { getClientIp, isRateLimited } from "@/lib/rateLimit";
 import { getProfile } from "@/lib/getProfile";
+import { buildRagPrompt, retrieveBlogContext } from "@/lib/rag";
 import {
   CHAT_CONTEXT_MESSAGES,
   CHAT_MAX_INPUT_CHARS,
@@ -134,6 +135,18 @@ export async function POST(req: Request) {
     return jsonError("AI 服务暂未配置", 503);
   }
 
+  // RAG：从博客知识库检索与当前问题相关的文章片段（失败/未建索引时自动降级为普通聊天）
+  const userMessages = prepared.messages.filter((message) => message.role === "user");
+  const lastUserMessage = userMessages[userMessages.length - 1]?.content ?? "";
+  const previousUserMessage = userMessages[userMessages.length - 2]?.content ?? "";
+  const searchQuery =
+    lastUserMessage.length < 12 && previousUserMessage
+      ? `${previousUserMessage.slice(0, 200)} ${lastUserMessage}`
+      : lastUserMessage;
+  const rag = await retrieveBlogContext(searchQuery);
+  const ragPrompt = buildRagPrompt(rag.chunks);
+  const systemPrompt = ragPrompt ? `${SYSTEM_PROMPT}\n\n${ragPrompt}` : SYSTEM_PROMPT;
+
   // 上游请求的中止控制：超时、客户端断开、流被取消时都会中止 SDK 请求
   const upstream = new AbortController();
   let timedOut = false;
@@ -159,7 +172,7 @@ export async function POST(req: Request) {
       {
         model: "glm-4-flash",
         messages: [
-          { role: "system", content: SYSTEM_PROMPT },
+          { role: "system", content: systemPrompt },
           ...prepared.messages,
         ],
         stream: true,
@@ -200,13 +213,17 @@ export async function POST(req: Request) {
       },
     });
 
-    return new Response(stream, {
-      headers: {
-        "Content-Type": "text/plain; charset=utf-8",
-        "Cache-Control": "no-cache, no-transform",
-        "X-Accel-Buffering": "no",
-      },
-    });
+    const headers: Record<string, string> = {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+      "X-Accel-Buffering": "no",
+    };
+    if (rag.sources.length > 0) {
+      // 参考来源通过响应头回传（encodeURIComponent 保证 ASCII 安全），供前端渲染来源链接
+      headers["X-Blog-Sources"] = encodeURIComponent(JSON.stringify(rag.sources));
+    }
+
+    return new Response(stream, { headers });
   } catch (err) {
     cleanup();
     if (timedOut) {

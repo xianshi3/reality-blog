@@ -72,6 +72,7 @@
 | <img src="https://img.shields.io/badge/Markdown-000000?style=flat-square&logo=markdown&logoColor=white"/> Writing | Full-featured Markdown editor with a toolbar for headings, lists, code blocks and images |
 | <img src="https://img.shields.io/badge/Supabase-3ECF8E?style=flat-square&logo=supabase&logoColor=white"/> Admin Panel | Dashboard stats, article management (search/pagination/category filter), image manager, profile settings |
 | <img src="https://img.shields.io/badge/ZhipuAI-3859FF?style=flat-square&logoColor=white"/> AI Chat | Zhipu GLM-4-Flash model, floating bubble + fullscreen modes, streaming output with context trimming and timeout protection |
+| <img src="https://img.shields.io/badge/RAG-10B981?style=flat-square&logo=databricks&logoColor=white"/> AI Knowledge Base | Auto-indexes blog articles for RAG: chat answers grounded in your posts with source links, one-click reindex at `/admin/ai`; BM25 keyword retrieval with optional vector retrieval |
 | <img src="https://img.shields.io/badge/AI_Summary-6366f1?style=flat-square&logoColor=white"/> AI Summary | One-click one-line summary in the article card footer, server-side cache (invalidated when the article changes) |
 | <img src="https://img.shields.io/badge/Mermaid-FF3670?style=flat-square&logo=mermaid&logoColor=white"/> Diagrams | Mermaid flow/sequence diagrams auto-rendered in articles & AI chat, both themes, falls back to code block on failure |
 | <img src="https://img.shields.io/badge/dynamic-6366f1?style=flat-square&label=Parallax&labelColor=6366f1&color=6366f1"/> Parallax Home | Dynamic parallax background + 3D mouse tilt, custom background & titles |
@@ -97,7 +98,7 @@
 | **Database** | Supabase (PostgreSQL + Auth + Storage + RLS) |
 | **Markdown** | react-markdown + remark-gfm + rehype-highlight + rehype-katex + Mermaid 12 |
 | **Animation** | Framer Motion 12 + CSS Animations |
-| **AI** | ZhipuAI SDK (GLM-4-Flash, streaming) |
+| **AI** | ZhipuAI SDK (GLM-4-Flash streaming) + RAG (BM25 keyword retrieval / optional pgvector vector retrieval) |
 | **Images** | react-easy-crop + Supabase Storage |
 | **Icons** | react-icons (Font Awesome 6) |
 | **Code Highlight** | rehype-highlight (local GitHub light/dark themes, no CDN) |
@@ -230,7 +231,8 @@ CREATE TABLE profile (
 | `GET/POST` | `/api/article/[id]/like` | Likes (atomic RPC, anonymous allowed) |
 | `POST` | `/api/article/[id]/summary` | AI one-line gist (rate-limited + server cache) |
 | `GET/PUT` | `/api/profile` | Profile (PUT requires login) |
-| `POST` | `/api/chat` | AI chat (streaming, cross-instance rate limiting) |
+| `POST` | `/api/chat` | AI chat (streaming + RAG blog knowledge base, cross-instance rate limiting) |
+| `GET` / `POST` | `/api/ai/reindex` | View / rebuild the AI knowledge base index (admin only) |
 | `POST` | `/api/auth/set-cookie` | Login session |
 | `POST` | `/api/storage` | Upload image (login required, service role storage) |
 | `DELETE` | `/api/storage` | Delete image (login required) |
@@ -264,7 +266,7 @@ src/
 │   ├── github/             # GitHub showcase components
 │   └── admin/              # Admin components
 ├── config/                 # Site config (featured GitHub repos, canonical host & site URL)
-├── lib/                    # Utils (Supabase client, upload, GitHub API, Markdown rendering)
+├── lib/                    # Utils (Supabase client, upload, GitHub API, Markdown rendering, RAG / Embedding)
 ├── types/                  # TypeScript types
 └── proxy.ts                # Auth proxy (Next.js 16 Proxy convention, getUser() verification)
 ```
@@ -298,14 +300,22 @@ Built on the Zhipu GLM-4-Flash model with streaming output (`text/plain` chunked
 - The fullscreen page receives the handoff through `sessionStorage` (no conversation data in URLs); AI messages are rendered without raw HTML, and Mermaid runs in `strict` security mode
 - Disabling "AI Chat" in the admin feature switches also disables the API and `/ai-chat/fullscreen`
 
+**RAG knowledge base (new)**:
+
+- Article content is split into ~800-character chunks in `article_chunks`; creating / updating / deleting an article syncs its index automatically, and the admin "AI Knowledge Base" page (`/admin/ai`) shows index stats with a one-click rebuild
+- Chat retrieves relevant chunks first, injects them into the system prompt, and answers with `/article/{id}` citation links; the UI shows "参考文章" source chips under the message
+- Retrieval: Chinese bigram BM25 keyword search by default (no extra extensions needed); if embeddings are available and a rebuild produced vectors, vector similarity (`match_article_chunks`) is preferred with automatic fallback to keyword search on failure
+- The default embedding provider is Zhipu `embedding-3`; when the account has no embedding quota it falls back automatically without breaking chat. Configure any compatible endpoint with `EMBEDDING_MODEL` / `EMBEDDING_API_KEY` / `EMBEDDING_API_URL`, or set `EMBEDDING_DISABLED=1` to disable the vector channel
+
 ### AI One-Line Summary
 
 The article card footer has an "AI Summary" entry (a minimal text button). Clicking it generates a one-line summary with GLM-4-Flash: the result is stored in the database `ai_summary` column (shared by all visitors, and concurrent requests for the same article share one model call); click again to collapse. Changing an article's title or body invalidates the cache so the next click regenerates it. The endpoint uses trusted-IP rate limiting, validates request format, and is disabled together with the "AI Summary" admin toggle.
 
-Two database migrations accompany this AI fix (both are included in `schema.sql` and are idempotent):
+Database migrations for this AI upgrade (all included in `schema.sql` and idempotent):
 
-- [`supabase/migrations/20261218000000_rate_limit_cleanup.sql`](./supabase/migrations/20261218000000_rate_limit_cleanup.sql): cleanup of expired rate-limit rows
-- [`supabase/migrations/20261218000100_ai_summary_column.sql`](./supabase/migrations/20261218000100_ai_summary_column.sql): adds the `articles.ai_summary` cache column (without it summaries cannot be cached and every click calls the model again)
+- [`supabase/migrations/20261218000000_rate_limit_cleanup.sql`](./supabase/migrations/20261218000000_rate_limit_cleanup.sql): rate-limit table / cross-instance function and expired-row cleanup
+- [`supabase/migrations/20261218000100_ai_summary_column.sql`](./supabase/migrations/20261218000100_ai_summary_column.sql): adds the `articles.ai_summary` cache column
+- [`supabase/migrations/20261218000200_rag_index.sql`](./supabase/migrations/20261218000200_rag_index.sql): RAG `article_chunks` table, `pg_trgm` and `pgvector` extensions, keyword / vector search functions
 
 ### Reading Experience
 

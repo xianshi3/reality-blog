@@ -1,13 +1,14 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import MermaidDiagram from "@/components/common/MermaidDiagram";
 import { getMermaidCode } from "@/lib/markdownText";
 import { chatRemarkPlugins, chatRehypePlugins } from "@/lib/markdownPlugins";
 import { Message } from "@/types/message";
-import { buildChatRequestMessages, readApiError, CHAT_MAX_INPUT_CHARS } from "@/lib/chat";
+import { buildChatRequestMessages, parseChatSourcesHeader, readApiError, CHAT_MAX_INPUT_CHARS } from "@/lib/chat";
 import { HiOutlineSparkles } from "react-icons/hi";
 import { IoSend, IoStop } from "react-icons/io5";
 import { RiRobot2Line, RiUserLine } from "react-icons/ri";
@@ -77,28 +78,46 @@ return (
           }`}
         >
           {message.role === "assistant" ? (
-            <div className="prose prose-sm dark:prose-invert max-w-none [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:p-3 [&_code]:bg-transparent [&_p]:leading-relaxed [&_p]:mb-1 [&_ul]:my-1 [&_ol]:my-1">
-              <ReactMarkdown
-                remarkPlugins={chatRemarkPlugins}
-                rehypePlugins={chatRehypePlugins}
-                components={{
-                  a: ({ href, children }) => (
-                    <a href={href} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">
-                      {children}
-                    </a>
-                  ),
-                  pre: ({ children }) => {
-                    const mermaidCode = getMermaidCode(children);
-                    if (mermaidCode !== null) {
-                      return <MermaidDiagram code={mermaidCode} />;
-                    }
-                    return <pre>{children}</pre>;
-                  },
-                }}
-              >
-                {message.content}
-              </ReactMarkdown>
-            </div>
+            <>
+              <div className="prose prose-sm dark:prose-invert max-w-none [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:p-3 [&_code]:bg-transparent [&_p]:leading-relaxed [&_p]:mb-1 [&_ul]:my-1 [&_ol]:my-1">
+                <ReactMarkdown
+                  remarkPlugins={chatRemarkPlugins}
+                  rehypePlugins={chatRehypePlugins}
+                  components={{
+                    a: ({ href, children }) => (
+                      <a href={href} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">
+                        {children}
+                      </a>
+                    ),
+                    pre: ({ children }) => {
+                      const mermaidCode = getMermaidCode(children);
+                      if (mermaidCode !== null) {
+                        return <MermaidDiagram code={mermaidCode} />;
+                      }
+                      return <pre>{children}</pre>;
+                    },
+                  }}
+                >
+                  {message.content}
+                </ReactMarkdown>
+              </div>
+              {message.sources && message.sources.length > 0 && (
+                <div className="mt-2 pt-2 border-t border-gray-200/70 dark:border-gray-700/70">
+                  <div className="text-[10px] text-[#6b7280] dark:text-[#9ca3af] mb-1">参考文章</div>
+                  <div className="flex flex-wrap gap-1">
+                    {message.sources.map((source) => (
+                      <Link
+                        key={source.id}
+                        href={`/article/${source.id}`}
+                        className="inline-flex max-w-full truncate items-center rounded-full bg-blue-50 dark:bg-blue-900/30 px-2 py-0.5 text-[11px] text-blue-600 dark:text-blue-300 hover:underline"
+                      >
+                        {source.title}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
           ) : (
             <p className="whitespace-pre-wrap break-words">{message.content}</p>
           )}
@@ -374,6 +393,7 @@ export default function AIChat() {
         throw new Error(await readApiError(res));
       }
 
+      const sources = parseChatSourcesHeader(res.headers.get("x-blog-sources"));
       const reader = res.body?.getReader();
       if (!reader) throw new Error("响应为空，请重试");
 
@@ -381,7 +401,7 @@ export default function AIChat() {
       let assistantMessage = "";
 
       assistantAdded = true;
-      setMessages(prev => [...prev, { role: "assistant", content: "" }]);
+      setMessages(prev => [...prev, { role: "assistant", content: "", sources }]);
 
       while (true) {
         const { done, value } = await reader.read();
@@ -393,7 +413,11 @@ export default function AIChat() {
 
         setMessages(prev => {
           const newMsgs = [...prev];
-          newMsgs[newMsgs.length - 1] = { role: "assistant", content: assistantMessage };
+          newMsgs[newMsgs.length - 1] = {
+            ...newMsgs[newMsgs.length - 1],
+            role: "assistant",
+            content: assistantMessage,
+          };
           return newMsgs;
         });
       }
@@ -404,7 +428,11 @@ export default function AIChat() {
         assistantMessage += tail;
         setMessages(prev => {
           const newMsgs = [...prev];
-          newMsgs[newMsgs.length - 1] = { role: "assistant", content: assistantMessage };
+          newMsgs[newMsgs.length - 1] = {
+            ...newMsgs[newMsgs.length - 1],
+            role: "assistant",
+            content: assistantMessage,
+          };
           return newMsgs;
         });
       }

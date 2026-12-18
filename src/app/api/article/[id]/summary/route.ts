@@ -3,6 +3,7 @@ import { ZhipuAI } from "zhipuai";
 import { createServerSupabase, createServerSupabaseAdmin } from "@/lib/supabaseServer";
 import { getClientIp, isRateLimited } from "@/lib/rateLimit";
 import { getProfile } from "@/lib/getProfile";
+import { stripMarkdown } from "@/lib/text";
 
 export const runtime = "nodejs";
 /** 摘要生成最长允许运行时长 */
@@ -22,24 +23,6 @@ function getClient(): ZhipuAI | null {
   const apiKey = process.env.ZHIPU_API_KEY?.trim();
   if (!apiKey) return null;
   return new ZhipuAI({ apiKey });
-}
-
-/** 粗略去除 Markdown 语法，仅保留纯文本用于喂给模型 */
-function stripMarkdown(md: string): string {
-  return md
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/`[^`]*`/g, " ")
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/^#{1,6}\s+/gm, "")
-    .replace(/^\s*[-*+]\s+/gm, "")
-    .replace(/^\s*\d+\.\s+/gm, "")
-    .replace(/\*\*([^*]*)\*\*/g, "$1")
-    .replace(/\*([^*]*)\*/g, "$1")
-    .replace(/~~([^~]*)~~/g, "$1")
-    .replace(/[>#|]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 /** 清理模型输出：去掉首尾引号/空白并限制长度 */
