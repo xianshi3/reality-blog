@@ -5,23 +5,12 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { uploadImage } from "@/lib/upload";
 import { supabase } from "@/lib/supabaseClient";
+import MarkdownEditor from "@/components/admin/MarkdownEditor";
 import {
-  FaBold, FaItalic, FaHeading, FaCode, FaListOl, FaListUl, FaImage,
+  FaImage,
   FaPenToSquare, FaUpload, FaTags, FaCalendar, FaFileLines, FaFolder,
   FaCheck,
 } from "react-icons/fa6";
-
-const TOOLBAR_ACTIONS = [
-  { label: "标题 1", icon: FaHeading, markdown: "# " },
-  { label: "标题 2", icon: FaHeading, markdown: "## ", style: { fontSize: "0.85rem" } },
-  { label: "标题 3", icon: FaHeading, markdown: "### ", style: { fontSize: "0.75rem" } },
-  { label: "加粗", icon: FaBold, markdown: "**加粗文字**" },
-  { label: "斜体", icon: FaItalic, markdown: "*斜体文字*" },
-  { label: "代码块", icon: FaCode, markdown: "\n```\n\n```\n" },
-  { label: "有序列表", icon: FaListOl, markdown: "\n1. " },
-  { label: "无序列表", icon: FaListUl, markdown: "\n- " },
-  { label: "图片", icon: FaImage, markdown: "\n![图片描述](图片URL)\n" },
-];
 
 interface ArticleData {
   id: string;
@@ -103,13 +92,6 @@ export default function EditArticle() {
   const handleImageSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) setImageFile(file);
-  }, []);
-
-  const handleToolbarInsert = useCallback((markdown: string) => {
-    setForm((f: ArticleData | null) => {
-      if (!f) return f;
-      return { ...f, content: (f.content || "") + markdown };
-    });
   }, []);
 
   const updateField = useCallback((field: string, value: string) => {
@@ -200,27 +182,10 @@ export default function EditArticle() {
             onChange={(e) => updateField("title", e.target.value)}
           />
 
-          <div className="editor-toolbar">
-            {TOOLBAR_ACTIONS.map((action) => {
-              const Icon = action.icon;
-              return (
-                <button
-                  key={action.label}
-                  className="toolbar-btn"
-                  title={action.label}
-                  onClick={() => handleToolbarInsert(action.markdown)}
-                >
-                  <Icon style={action.style} />
-                </button>
-              );
-            })}
-          </div>
-
-          <textarea
-            className="editor-textarea"
-            placeholder="开始写作，支持 Markdown 语法..."
+          <MarkdownEditor
             value={form.content || ""}
-            onChange={(e) => updateField("content", e.target.value)}
+            onChange={(content) => updateField("content", content)}
+            placeholder="开始写作，支持 Markdown 语法；工具栏可插入图片，也支持直接粘贴或拖拽图片..."
           />
         </div>
 
