@@ -5,39 +5,52 @@ import { usePathname } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import ThemeToggle from "@/components/layout/ThemeToggle";
 import {
+  FiChevronRight,
   FiCompass,
-  FiFolder,
   FiCpu,
+  FiFolder,
   FiMenu,
   FiX,
 } from "react-icons/fi";
+import "./Navbar.css";
 
 interface NavbarProps {
   /** 站点标题（来自后台设置），留空回退默认值 */
   brandTitle?: string;
-  /** 站点 Logo 图片地址，留空显示默认终端图标 */
+  /** 站点 Logo 图片地址，留空显示默认图标 */
   brandLogo?: string;
   /** 后台是否开启 AI 聊天（关闭后隐藏全屏入口） */
   showAIChat?: boolean;
 }
 
-export default function Navbar({ brandTitle, brandLogo, showAIChat = true }: NavbarProps = {}) {
+export default function Navbar({
+  brandTitle,
+  brandLogo,
+  showAIChat = true,
+}: NavbarProps = {}) {
   const title = brandTitle?.trim() || "Reality Blog";
   const logo = brandLogo?.trim() || "/icon.svg";
   const isBrandMark = logo === "/icon.svg";
   const pathname = usePathname();
+
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+
   const prevScrollRef = useRef(0);
   const scrolledRef = useRef(false);
   const hiddenRef = useRef(false);
+  const menuOpenRef = useRef(false);
   const rafRef = useRef<number | null>(null);
 
   useEffect(() => {
+    menuOpenRef.current = isMenuOpen;
+  }, [isMenuOpen]);
+
+  // 滚动监听在 rAF 内处理，只写状态变化，避免每帧重渲染
+  useEffect(() => {
     prevScrollRef.current = window.scrollY;
 
-    // 滚动事件在 rAF 内合并处理；仅在状态真正变化时 setState，避免无谓重渲染
     const handleScroll = () => {
       if (rafRef.current !== null) return;
       rafRef.current = requestAnimationFrame(() => {
@@ -51,18 +64,19 @@ export default function Navbar({ brandTitle, brandLogo, showAIChat = true }: Nav
           setScrolled(nextScrolled);
         }
 
-        let nextHidden = hiddenRef.current;
-        if (current <= 0) {
-          nextHidden = false;
-        } else if (delta > 5) {
-          nextHidden = true;
-        } else if (delta < -5) {
-          nextHidden = false;
-        }
-
-        if (nextHidden !== hiddenRef.current) {
-          hiddenRef.current = nextHidden;
-          setHidden(nextHidden);
+        if (!menuOpenRef.current) {
+          let nextHidden = hiddenRef.current;
+          if (current <= 0) {
+            nextHidden = false;
+          } else if (delta > 6) {
+            nextHidden = true;
+          } else if (delta < -6) {
+            nextHidden = false;
+          }
+          if (nextHidden !== hiddenRef.current) {
+            hiddenRef.current = nextHidden;
+            setHidden(nextHidden);
+          }
         }
 
         prevScrollRef.current = current;
@@ -84,161 +98,189 @@ export default function Navbar({ brandTitle, brandLogo, showAIChat = true }: Nav
     setIsMenuOpen(false);
   }, [pathname]);
 
+  // 移动端菜单打开时：Esc 关闭、桌面断点关闭、锁定页面滚动
+  useEffect(() => {
+    if (!isMenuOpen) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsMenuOpen(false);
+    };
+    const onResize = () => {
+      if (window.innerWidth >= 768) setIsMenuOpen(false);
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("resize", onResize);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("resize", onResize);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isMenuOpen]);
+
+  const openMenu = () => {
+    hiddenRef.current = false;
+    setHidden(false);
+    setIsMenuOpen(true);
+  };
+
+  const toggleMenu = () => {
+    if (isMenuOpen) setIsMenuOpen(false);
+    else openMenu();
+  };
+
   const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+    href === "/"
+      ? pathname === "/"
+      : pathname === href || pathname.startsWith(`${href}/`);
 
   const navItems = [
-    { label: "首页", href: "/", icon: <FiCompass size={16} /> },
-    { label: "分类", href: "/category", icon: <FiFolder size={16} /> },
+    {
+      label: "首页",
+      href: "/",
+      icon: <FiCompass size={16} />,
+      description: "回到首页，浏览最新文章",
+    },
+    {
+      label: "分类",
+      href: "/category",
+      icon: <FiFolder size={16} />,
+      description: "按分类与标签探索内容",
+    },
     ...(showAIChat
-      ? [{ label: "AI Chat", href: "/ai-chat/fullscreen", icon: <FiCpu size={16} /> }]
+      ? [
+          {
+            label: "AI Chat",
+            href: "/ai-chat/fullscreen",
+            icon: <FiCpu size={16} />,
+            description: "向博客知识库提问",
+          },
+        ]
       : []),
   ];
 
   return (
-    <nav
-      className={`navbar-glass fixed top-0 left-0 right-0 z-50 transition-[transform,box-shadow,border-color] duration-300 ${
-        scrolled ? "is-scrolled" : ""
-      }`}
-      style={{ transform: hidden ? "translateY(-100%)" : "translateY(0)" }}
-    >
-      <div className="mx-auto flex max-w-[104rem] items-center justify-between px-4 py-3 sm:px-6 sm:py-3.5">
+    <>
+      {isMenuOpen && (
+        <div
+          className="site-nav-backdrop"
+          aria-hidden
+          onClick={() => setIsMenuOpen(false)}
+        />
+      )}
 
-        {/* Logo */}
-        <Link
-          href="/"
-          prefetch={false}
-          className="group flex items-center gap-2.5"
+      <nav
+        className={`site-navbar ${scrolled ? "is-scrolled" : ""}`}
+        aria-label="主导航"
+        style={{
+          transform:
+            hidden && !isMenuOpen ? "translateY(-100%)" : "translateY(0)",
+        }}
+      >
+        <div className="site-navbar-inner">
+          {/* 品牌 */}
+          <Link href="/" prefetch={false} className="site-nav-brand">
+            {isBrandMark ? (
+              <>
+                <img
+                  src="/icon.svg"
+                  alt=""
+                  aria-hidden
+                  className="site-nav-logo dark:hidden"
+                />
+                <img
+                  src="/brand/icon-dark.svg"
+                  alt=""
+                  aria-hidden
+                  className="site-nav-logo hidden dark:block"
+                />
+              </>
+            ) : (
+              <img
+                src={logo}
+                alt=""
+                aria-hidden
+                className="site-nav-logo"
+              />
+            )}
+            <span className="site-nav-brand-text">{title}</span>
+          </Link>
+
+          {/* 右侧区域 */}
+          <div className="site-nav-right">
+            <ul className="site-nav-links">
+              {navItems.map(({ label, href, icon }) => {
+                const active = isActive(href);
+                return (
+                  <li key={href}>
+                    <Link
+                      href={href}
+                      prefetch={false}
+                      aria-current={active ? "page" : undefined}
+                      className={`site-nav-link ${active ? "is-active" : ""}`}
+                    >
+                      <span aria-hidden>{icon}</span>
+                      {label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <ThemeToggle />
+
+            <button
+              type="button"
+              onClick={toggleMenu}
+              aria-label={isMenuOpen ? "关闭菜单" : "打开菜单"}
+              aria-expanded={isMenuOpen}
+              aria-controls="site-mobile-menu"
+              className={`site-nav-menu-btn ${isMenuOpen ? "is-open" : ""}`}
+            >
+              {isMenuOpen ? <FiX size={20} /> : <FiMenu size={20} />}
+            </button>
+          </div>
+        </div>
+
+        {/* 移动端下拉菜单 */}
+        <div
+          id="site-mobile-menu"
+          className={`site-mobile-wrap ${isMenuOpen ? "is-open" : ""}`}
+          aria-hidden={!isMenuOpen}
+          inert={!isMenuOpen}
         >
-          {isBrandMark ? (
-            <>
-              <img
-                src="/icon.svg"
-                alt=""
-                aria-hidden
-                className="h-9 w-9 shrink-0 object-contain transition-transform duration-300 ease-out group-hover:scale-105 dark:hidden"
-              />
-              <img
-                src="/brand/icon-dark.svg"
-                alt=""
-                aria-hidden
-                className="hidden h-9 w-9 shrink-0 object-contain transition-transform duration-300 ease-out group-hover:scale-105 dark:block"
-              />
-            </>
-          ) : (
-            <img
-              src={logo}
-              alt=""
-              aria-hidden
-              className="h-9 w-9 shrink-0 object-contain transition-transform duration-300 ease-out group-hover:scale-105"
-            />
-          )}
-          <span className="text-xl font-semibold tracking-tight text-gray-800 dark:text-white [font-family:var(--font-title)] sm:text-2xl">
-            {title}
-          </span>
-        </Link>
-
-        {/* 右侧区域 */}
-        <div className="flex items-center gap-3 sm:gap-4">
-
-          {/* 桌面导航 */}
-          <ul className="hidden items-center gap-1 md:flex">
-            {navItems.map(({ label, href, icon }) => {
+          <div className="site-mobile-panel">
+            {navItems.map(({ label, href, icon, description }) => {
               const active = isActive(href);
               return (
-                <li key={href}>
-                  <Link
-                    href={href}
-                    prefetch={false}
-                    aria-current={active ? "page" : undefined}
-                    className={`
-                      group relative flex items-center gap-2
-                      text-sm sm:text-base font-medium
-                      text-gray-600 dark:text-gray-300
-                      px-3 py-2 rounded-full
-                      transition-all duration-300 ease-out
-                      hover:text-gray-900 dark:hover:text-white
-                      hover:bg-white/60 dark:hover:bg-white/5
-                      active:scale-95
-                      ${active ? "nav-link-active" : ""}
-                    `}
-                  >
-                    <span className="inline-flex text-gray-400 dark:text-gray-500 transition-all duration-300 ease-out group-hover:scale-110 group-hover:text-[#4f657e] dark:group-hover:text-[#a2b2c4]">
-                      {icon}
-                    </span>
-
-                    {label}
-                  </Link>
-                </li>
+                <Link
+                  key={href}
+                  href={href}
+                  prefetch={false}
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => setIsMenuOpen(false)}
+                  className={`site-mobile-link ${active ? "is-active" : ""}`}
+                >
+                  <span className="site-mobile-icon" aria-hidden>
+                    {icon}
+                  </span>
+                  <span className="site-mobile-text">
+                    <span className="site-mobile-title">{label}</span>
+                    <span className="site-mobile-desc">{description}</span>
+                  </span>
+                  <FiChevronRight
+                    className="site-mobile-arrow"
+                    aria-hidden
+                  />
+                </Link>
               );
             })}
-          </ul>
-
-          {/* 主题切换 */}
-          <ThemeToggle />
-
-          {/* 移动端菜单按钮 */}
-          <button
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-            aria-label={isMenuOpen ? "关闭菜单" : "打开菜单"}
-            aria-expanded={isMenuOpen}
-            className="
-              md:hidden
-              flex items-center justify-center
-              rounded-full
-              p-2
-              text-gray-800 dark:text-white
-              border border-transparent
-              transition-all duration-300 ease-out
-              hover:bg-white/60 dark:hover:bg-white/10 hover:border-gray-200 dark:hover:border-white/10
-              active:scale-90
-            "
-          >
-            {isMenuOpen ? <FiX size={20} /> : <FiMenu size={20} />}
-          </button>
+          </div>
         </div>
-      </div>
-
-      {/* 移动端菜单 */}
-      <div
-        className={`
-          md:hidden absolute left-0 right-0 z-50 top-full
-          transition-all duration-300 overflow-hidden
-          ${
-            isMenuOpen
-              ? "max-h-96 opacity-100"
-              : "max-h-0 opacity-0 pointer-events-none"
-          }
-        `}
-      >
-        <div className="navbar-glass mx-3 mb-3 rounded-2xl border p-3 shadow-xl space-y-1">
-          {navItems.map(({ label, href, icon }) => {
-            const active = isActive(href);
-            return (
-              <Link
-                key={href}
-                href={href}
-                prefetch={false}
-                onClick={() => setIsMenuOpen(false)}
-                className={`
-                  flex items-center gap-3
-                  rounded-xl px-4 py-2.5
-                  text-sm font-medium
-                  transition-all duration-200
-                  ${
-                    active
-                      ? "nav-link-active"
-                      : "text-gray-700 dark:text-gray-200 hover:bg-white/60 dark:hover:bg-white/10"
-                  }
-                `}
-              >
-                <span className="text-gray-400 dark:text-gray-500">{icon}</span>
-                {label}
-              </Link>
-            );
-          })}
-        </div>
-      </div>
-    </nav>
+      </nav>
+    </>
   );
 }
