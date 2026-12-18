@@ -1,5 +1,7 @@
 import { GITHUB_USERNAME, BLOG_REPO, CHANGELOG_COMMIT_LIMIT, FEATURED_REPOS } from "@/config/github";
 import { CHANGELOG_COMMIT_FALLBACKS, GITHUB_REPO_FALLBACKS } from "@/config/githubFallback";
+import { getConfiguredFeaturedRepos } from "@/lib/githubConfig";
+import { normalizeGithubRepoList } from "@/lib/githubRepos";
 
 export interface GitHubRepo {
   name: string;
@@ -85,17 +87,91 @@ async function fetchOwnerRepos(owner: string): Promise<GitHubRepo[] | null> {
   );
 }
 
+/** 用户账号或个人组织：先尝试 /users，再回退 /orgs（Virtual-Path 等组织仓库） */
+async function fetchOwnerOrOrgRepos(owner: string): Promise<GitHubRepo[] | null> {
+  const userRepos = await fetchOwnerRepos(owner);
+  if (Array.isArray(userRepos) && userRepos.length > 0) return userRepos;
+  const orgRepos = await githubFetch<GitHubRepo[]>(
+    `/orgs/${encodeURIComponent(owner)}/repos?per_page=100&sort=updated`,
+    3600
+  );
+  if (Array.isArray(orgRepos) && orgRepos.length > 0) return orgRepos;
+  return null;
+}
+
+/**
+ * 列出后台可选的 GitHub 仓库（个人仓库 + 相关组织仓库 + 静态快照兜底）。
+ * 供后台「开源项目」选择器使用；GitHub API 不可用时仍能展示内置仓库数据。
+ */
+export async function listAvailableRepos(extraRepos: string[] = []): Promise<{
+  repos: GitHubRepo[];
+  apiAvailable: boolean;
+}> {
+  const owners = new Set<string>([GITHUB_USERNAME.toLowerCase()]);
+  for (const name of [...FEATURED_REPOS, ...extraRepos]) {
+    if (name.includes("/")) {
+      const owner = name.split("/")[0];
+      if (owner) owners.add(owner.toLowerCase());
+    }
+  }
+  for (const repo of GITHUB_REPO_FALLBACKS) {
+    const fullName = repo.full_name || `${GITHUB_USERNAME}/${repo.name}`;
+    const owner = fullName.split("/")[0];
+    if (owner) owners.add(owner.toLowerCase());
+  }
+
+  const lists = await Promise.all(
+    Array.from(owners).map(async (owner) => ({
+      owner,
+      list: await fetchOwnerOrOrgRepos(owner),
+    }))
+  );
+
+  let apiAvailable = false;
+  const repoMap = new Map<string, GitHubRepo>();
+
+  for (const repo of GITHUB_REPO_FALLBACKS) {
+    const key = (repo.full_name || `${GITHUB_USERNAME}/${repo.name}`).toLowerCase();
+    repoMap.set(key, repo);
+  }
+
+  for (const { list } of lists) {
+    if (!Array.isArray(list) || list.length === 0) continue;
+    apiAvailable = true;
+    for (const repo of list) {
+      const key = (repo.full_name || `${GITHUB_USERNAME}/${repo.name}`).toLowerCase();
+      repoMap.set(key, repo);
+    }
+  }
+
+  const repos = Array.from(repoMap.values()).sort(
+    (a, b) =>
+      (b.stargazers_count ?? 0) - (a.stargazers_count ?? 0) ||
+      (b.updated_at ?? "").localeCompare(a.updated_at ?? "") ||
+      a.name.localeCompare(b.name)
+  );
+
+  return { repos, apiAvailable };
+}
+
 /**
  * 拉取首页展示的精选仓库：
+ * - 优先读取后台「开源项目」保存的选择与顺序；未配置时回退到 config/github.ts 的 FEATURED_REPOS
  * - 先按 owner 聚合，每个 owner 只发一次列表请求（大幅减少 GitHub API 调用与总耗时）
  * - 列表接口不可用或目标仓库不在列表中时，再回退到单仓库请求
- * - 按 FEATURED_REPOS 的配置顺序返回，失败的仓库自动跳过
+ * - 按配置顺序返回，失败的仓库自动跳过
  */
 export async function getFeaturedRepos(): Promise<GitHubRepo[]> {
-  const wanted = FEATURED_REPOS.map((name) => ({
+  const configured = await getConfiguredFeaturedRepos();
+  const featuredList =
+    configured ?? normalizeGithubRepoList(FEATURED_REPOS);
+
+  const wanted = featuredList.map((name) => ({
     name,
     fullName: name.includes("/") ? name : `${GITHUB_USERNAME}/${name}`,
   }));
+
+  if (wanted.length === 0) return [];
 
   const owners = Array.from(
     new Set(wanted.map((item) => item.fullName.split("/")[0].toLowerCase()))
