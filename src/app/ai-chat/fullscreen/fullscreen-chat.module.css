@@ -598,7 +598,8 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 1.75rem 1.5rem 0.75rem;
+  padding: 0;
+  scrollbar-gutter: stable both-edges;
   scrollbar-width: thin;
   scrollbar-color: var(--surface-border-strong) transparent;
 }
@@ -624,8 +625,10 @@
 
 .chatInner {
   width: 100%;
-  max-width: 760px;
+  max-width: 808px;
   margin: 0 auto;
+  padding: 1.75rem 1.5rem 0.75rem;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 1.45rem;
@@ -1478,9 +1481,10 @@
 .composerWrap {
   flex-shrink: 0;
   width: 100%;
-  max-width: 760px;
+  max-width: 808px;
   margin: 0 auto;
-  padding: 0.4rem 0 1.05rem;
+  padding: 0.4rem 1.5rem 1.05rem;
+  box-sizing: border-box;
 }
 
 .contextBar {
@@ -1675,7 +1679,8 @@
   .articlePanel {
     flex-direction: column;
     flex-shrink: 0;
-    width: 300px;
+    /* 与左侧对话栏同宽，保证中间聊天区域在屏幕上严格居中 */
+    width: 268px;
     min-height: 0;
     background: var(--surface-1);
     border-left: 1px solid var(--surface-border);
@@ -2045,13 +2050,13 @@
     animation: fs-fade-in 0.2s ease both;
   }
 
-  .chatScroll {
-    padding: 1.25rem 1rem 0.6rem;
+  .chatInner {
+    padding: 1.15rem 1rem 0.6rem;
   }
 
   .composerWrap {
-    padding-left: 0.9rem;
-    padding-right: 0.9rem;
+    padding-left: 1rem;
+    padding-right: 1rem;
   }
 
   .topbar {
