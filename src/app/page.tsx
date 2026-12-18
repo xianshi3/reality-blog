@@ -46,7 +46,7 @@ export default async function Home({
   // 6 篇正文就可能超过 100KB，是首页首屏变慢的主要原因之一。
   const { data: articlesRaw, error, status, count } = await supabase
     .from('articles')
-    .select('id,title,date,category,summary,tags,image_url', { count: 'exact' })
+    .select('id,title,date,category,summary,tags,image_url,likes', { count: 'exact' })
     .order('date', { ascending: false })
     .range(from, to);
 
@@ -99,6 +99,8 @@ export default async function Home({
           articles={articles}
           currentPage={page}
           showAISummary={profile.enable_ai_summary}
+          authorName={profile.name}
+          authorAvatar={profile.avatar_url}
         />
         <RightSidebar
           className="order-3 xl:order-none"
