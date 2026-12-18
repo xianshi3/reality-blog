@@ -146,6 +146,8 @@ export default function CategoryPageClient({
       <Navbar brandTitle={brandTitle} brandLogo={brandLogo} showAIChat={showAIChat} />
 
       <section className="category-hero">
+        <div className="category-hero-glow" aria-hidden />
+        <span className="category-eyebrow">EXPLORE · 文章归档</span>
         <h1>分类浏览</h1>
         <p className="category-hero-sub">共 {articles.length} 篇文章</p>
 

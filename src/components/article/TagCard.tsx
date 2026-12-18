@@ -59,7 +59,7 @@ export default function TagCard({ articles }: TagCardProps) {
   const hasMore = tagMap.length > DEFAULT_VISIBLE_TAGS;
 
   return (
-    <div className="bg-white dark:bg-[#23272f] border border-gray-100 dark:border-gray-800 rounded-2xl shadow-lg p-5 sm:p-6 transition-all duration-300 ease-in-out hover:scale-[1.02] hover:-translate-y-1 hover:shadow-xl">
+    <div className="side-card p-5 sm:p-6">
 
       <div
         className="flex items-center justify-between cursor-pointer"

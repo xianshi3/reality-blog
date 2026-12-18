@@ -46,14 +46,14 @@ export default function MainContent({
                 style={{ animationDelay: `${Math.min(index, 8) * 55}ms` }}
               >
 
-                {/* 封面图 */}
+                {/* 封面图：统一 16:10 预览框，避免长截图把卡片撑得过高 */}
                 {article.image_url && (
-                  <div className="w-full overflow-hidden rounded-xl bg-gray-50 dark:bg-[#1e2128] p-3">
+                  <div className="article-cover">
                     <ImageWithLoader
                       src={article.image_url}
                       alt={article.title}
-                      className="w-full h-auto object-contain rounded-lg shadow-sm"
-                      wrapperClassName="w-full transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
+                      className="article-cover-img"
+                      wrapperClassName="article-cover-inner"
                       loading={index < 2 ? "eager" : "lazy"}
                       priority={index === 0}
                       optimizeWidth={1200}
@@ -62,7 +62,7 @@ export default function MainContent({
                 )}
 
                 {/* 文章内容 */}
-                <div className="flex flex-col mt-4">
+                <div className="article-body flex flex-col mt-4">
 
                   {/* 标题 + 分类 */}
                   <div className="flex items-start gap-2 mb-2">
@@ -70,7 +70,7 @@ export default function MainContent({
                       {article.title}
                     </h3>
                     {article.category && (
-                      <span className="flex-shrink-0 px-2 py-0.5 text-[11px] font-medium rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 mt-0.5">
+                      <span className="article-category-chip flex-shrink-0 px-2 py-0.5 text-[11px] font-medium rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 mt-0.5">
                         {article.category}
                       </span>
                     )}
@@ -87,7 +87,7 @@ export default function MainContent({
                       {(Array.isArray(article.tags) ? article.tags : (article.tags as string).split(',')).slice(0, 3).map((tag) => (
                         <span
                           key={tag}
-                          className="px-2 py-0.5 text-[11px] rounded-md bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400"
+                          className="article-tag-chip px-2 py-0.5 text-[11px] rounded-md bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400"
                         >
                           #{tag.trim()}
                         </span>

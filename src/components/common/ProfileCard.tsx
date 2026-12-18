@@ -70,10 +70,7 @@ export default function ProfileCard({
   return (
     <div
       className={`
-        flex flex-col items-center rounded-2xl border border-gray-100 bg-white p-5 text-center
-        shadow-lg transition-all duration-300 ease-in-out
-        hover:-translate-y-1 hover:scale-[1.02] hover:shadow-xl
-        dark:border-gray-800 dark:bg-[#23272f] sm:p-6
+        side-card flex flex-col items-center p-5 text-center sm:p-6
         ${className ?? ""}
       `}
     >

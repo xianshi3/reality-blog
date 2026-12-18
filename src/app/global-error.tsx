@@ -2,6 +2,21 @@
 
 import { useEffect } from "react";
 
+const cardStyle: React.CSSProperties = {
+  position: "relative",
+  width: "100%",
+  maxWidth: "30rem",
+  padding: "2.75rem 2rem 2.25rem",
+  textAlign: "center",
+  background: "rgba(20, 23, 36, 0.86)",
+  border: "1px solid rgba(255, 255, 255, 0.1)",
+  borderRadius: "1.5rem",
+  boxShadow: "0 24px 60px -20px rgba(0, 0, 0, 0.8)",
+  overflow: "hidden",
+  color: "#f1f5f9",
+  fontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif",
+};
+
 export default function GlobalError({
   error,
   reset,
@@ -15,24 +30,68 @@ export default function GlobalError({
 
   return (
     <html lang="zh">
-      <body>
-        <div className="flex items-center justify-center min-h-screen px-4 bg-gray-50 dark:bg-[#1a1a1a]">
-          <div className="max-w-md w-full bg-white/30 dark:bg-[#2c2c2c]/30 backdrop-blur-md border border-red-200 dark:border-red-400 rounded-2xl shadow-xl p-8 text-center">
-            <div className="text-5xl mb-4 text-red-500 animate-bounce">⚠️</div>
-            <h2 className="text-xl font-semibold text-red-700 dark:text-red-400 mb-2">
+      <body style={{ margin: 0 }}>
+        <div
+          style={{
+            minHeight: "100vh",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "2rem 1rem",
+            background:
+              "radial-gradient(50rem 34rem at 15% 5%, rgba(99,102,241,.25), transparent 60%), radial-gradient(42rem 30rem at 85% 15%, rgba(6,182,212,.16), transparent 60%), #080a12",
+          }}
+        >
+          <div style={cardStyle}>
+            <div
+              style={{
+                position: "absolute",
+                inset: "0 0 auto 0",
+                height: 3,
+                background: "linear-gradient(90deg, #6366f1, #06b6d4, #a855f7)",
+              }}
+            />
+            <div
+              style={{
+                display: "inline-block",
+                marginBottom: "1.2rem",
+                padding: "0.28rem 0.7rem",
+                borderRadius: 999,
+                fontSize: "0.7rem",
+                fontWeight: 700,
+                letterSpacing: "0.16em",
+                color: "#f87171",
+                background: "rgba(239, 68, 68, 0.12)",
+                border: "1px solid rgba(248, 113, 113, 0.25)",
+              }}
+            >
+              FATAL ERROR
+            </div>
+            <h2 style={{ fontSize: "1.5rem", fontWeight: 700, margin: "0 0 0.5rem" }}>
               应用发生严重错误
             </h2>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mb-1 break-words">
+            <p style={{ fontSize: "0.92rem", lineHeight: 1.65, color: "#a8b0c2", margin: "0 0 0.75rem", wordBreak: "break-word" }}>
               {error.message || "发生未知错误，请稍后重试"}
             </p>
             {error.digest && (
-              <p className="text-xs text-gray-400 dark:text-gray-500 mb-6">
+              <p style={{ fontSize: "0.75rem", color: "#6b7280", margin: "0 0 0.75rem" }}>
                 错误标识：{error.digest}
               </p>
             )}
             <button
               onClick={reset}
-              className="inline-block px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-medium hover:opacity-90 transition-opacity"
+              style={{
+                marginTop: "0.75rem",
+                padding: "0.65rem 1.4rem",
+                borderRadius: 999,
+                border: "none",
+                fontSize: "0.88rem",
+                fontWeight: 600,
+                color: "#fff",
+                cursor: "pointer",
+                background: "linear-gradient(135deg, #6366f1, #06b6d4)",
+                boxShadow: "0 10px 24px -10px rgba(99, 102, 241, 0.65)",
+              }}
             >
               重新加载
             </button>

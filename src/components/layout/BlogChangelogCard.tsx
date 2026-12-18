@@ -64,7 +64,7 @@ export default function BlogChangelogCard({ entries }: BlogChangelogCardProps) {
   const commitsUrl = `https://github.com/${GITHUB_USERNAME}/${BLOG_REPO}/commits`;
 
   return (
-    <div className="bg-white dark:bg-[#23272f] border border-gray-100 dark:border-gray-800 rounded-2xl shadow-lg transition-all duration-300 ease-in-out hover:scale-[1.02] hover:-translate-y-1 hover:shadow-xl overflow-hidden">
+    <div className="side-card">
 
       <button
         type="button"

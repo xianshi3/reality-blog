@@ -181,8 +181,8 @@ export default function ParallaxSection({
           opacity: isHovered && !isMobile ? 0.9 : 1,
         }}
       >
-        <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/30" />
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-900/5 to-purple-900/5" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/50" />
+        <div className="absolute inset-0 bg-gradient-to-tr from-indigo-950/35 via-transparent to-cyan-900/15" />
       </div>
       
       {/* 前景内容层 - 添加鼠标交互效果 */}

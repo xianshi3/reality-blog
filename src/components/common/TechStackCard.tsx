@@ -73,7 +73,7 @@ export default function TechStackCard({ articles = [] }: TechStackCardProps) {
   const maxCount = techCounts.length > 0 ? Math.max(...techCounts.map(t => t.count)) : 1;
 
   return (
-    <div className="bg-white dark:bg-[#23272f] border border-gray-100 dark:border-gray-800 rounded-2xl shadow-lg transition-all duration-300 ease-in-out hover:scale-[1.02] hover:-translate-y-1 hover:shadow-xl overflow-hidden max-w-md mx-auto">
+    <div className="side-card max-w-md mx-auto">
       <button
         onClick={() => setIsCollapsed(!isCollapsed)}
         className="w-full px-5 py-4 flex items-center justify-between text-left"
