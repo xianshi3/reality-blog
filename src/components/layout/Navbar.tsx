@@ -4,15 +4,51 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import ThemeToggle from "@/components/layout/ThemeToggle";
-import {
-  FiChevronRight,
-  FiCompass,
-  FiCpu,
-  FiFolder,
-  FiMenu,
-  FiX,
-} from "react-icons/fi";
+import { FiChevronRight, FiMenu, FiX } from "react-icons/fi";
 import "./Navbar.css";
+
+type NavIconName = "home" | "category" | "ai";
+
+/** 导航使用统一的细线图标，避免不同图标库线条粗细不一致 */
+function NavIcon({ name }: { name: NavIconName }) {
+  return (
+    <svg
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {name === "home" && (
+        <>
+          <path d="M4.2 10.6 12 4l7.8 6.6" />
+          <path d="M6.5 9.7V18a2 2 0 0 0 2 2h2.3v-5.2h2.4V20h2.3a2 2 0 0 0 2-2V9.7" />
+        </>
+      )}
+      {name === "category" && (
+        <>
+          <path d="M12 4 4.2 8.1 12 12.2l7.8-4.1L12 4Z" />
+          <path d="m4.2 12.1 7.8 4.1 7.8-4.1" />
+          <path d="m4.2 15.9 7.8 4.1 7.8-4.1" />
+        </>
+      )}
+      {name === "ai" && (
+        <>
+          <path d="M5 7.3A2.8 2.8 0 0 1 7.8 4.5h8.4A2.8 2.8 0 0 1 19 7.3v5.4a2.8 2.8 0 0 1-2.8 2.8h-3.9L8 19.2v-3.7h-.2A2.8 2.8 0 0 1 5 12.7V7.3Z" />
+          <path
+            d="M12 7.4l.72 1.88L14.6 10l-1.88.72L12 12.6l-.72-1.88L9.4 10l1.88-.72L12 7.4Z"
+            fill="currentColor"
+            stroke="none"
+          />
+        </>
+      )}
+    </svg>
+  );
+}
 
 interface NavbarProps {
   /** 站点标题（来自后台设置），留空回退默认值 */
@@ -141,13 +177,13 @@ export default function Navbar({
     {
       label: "首页",
       href: "/",
-      icon: <FiCompass size={16} />,
+      icon: <NavIcon name="home" />,
       description: "回到首页，浏览最新文章",
     },
     {
       label: "分类",
       href: "/category",
-      icon: <FiFolder size={16} />,
+      icon: <NavIcon name="category" />,
       description: "按分类与标签探索内容",
     },
     ...(showAIChat
@@ -155,7 +191,7 @@ export default function Navbar({
           {
             label: "AI Chat",
             href: "/ai-chat/fullscreen",
-            icon: <FiCpu size={16} />,
+            icon: <NavIcon name="ai" />,
             description: "向博客知识库提问",
           },
         ]
@@ -189,13 +225,13 @@ export default function Navbar({
                   src="/icon.svg"
                   alt=""
                   aria-hidden
-                  className="site-nav-logo dark:hidden"
+                  className="site-nav-logo site-nav-logo-light"
                 />
                 <img
                   src="/brand/icon-dark.svg"
                   alt=""
                   aria-hidden
-                  className="site-nav-logo hidden dark:block"
+                  className="site-nav-logo site-nav-logo-dark"
                 />
               </>
             ) : (

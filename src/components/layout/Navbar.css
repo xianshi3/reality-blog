@@ -85,6 +85,19 @@
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* 显式控制明暗主题只显示一个 Logo，避免与工具类优先级冲突出现两个图标 */
+.site-nav-logo-dark {
+  display: none;
+}
+
+.dark .site-nav-logo-light {
+  display: none;
+}
+
+.dark .site-nav-logo-dark {
+  display: block;
+}
+
 .site-nav-brand:hover .site-nav-logo {
   transform: rotate(-4deg) scale(1.06);
 }
@@ -158,9 +171,12 @@
 
 .site-nav-link svg {
   flex-shrink: 0;
-  font-size: 0.95rem;
+  width: 1em;
+  height: 1em;
+  font-size: 0.98rem;
   color: var(--text-3);
-  transition: color 0.2s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 0.9;
+  transition: color 0.2s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
 }
 
 .site-nav-link:hover {
@@ -170,6 +186,7 @@
 
 .site-nav-link:hover svg {
   color: var(--accent);
+  opacity: 1;
   transform: translateY(-1px);
 }
 
@@ -182,6 +199,7 @@
 
 .site-nav-link.is-active svg {
   color: var(--accent);
+  opacity: 1;
 }
 
 .site-nav-link:active {
