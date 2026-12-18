@@ -69,10 +69,10 @@ export default function MainContent({
                   className="article-item group flex flex-col w-full overflow-hidden"
                   style={{ animationDelay: `${Math.min(index, 8) * 60}ms` }}
                 >
-                  {/* 全幅封面：比例错落形成瀑布流 */}
+                  {/* 全幅封面：有图时按原图比例完整显示（不裁切）；无图时用定比例渐变占位 */}
                   <div
-                    className={`article-cover${article.image_url ? "" : " is-placeholder"}`}
-                    style={{ aspectRatio: ratio }}
+                    className={`article-cover${article.image_url ? " has-image" : " is-placeholder"}`}
+                    style={article.image_url ? undefined : { aspectRatio: ratio }}
                   >
                     {article.image_url ? (
                       <ImageWithLoader

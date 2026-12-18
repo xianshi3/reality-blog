@@ -1,4 +1,5 @@
 import { GITHUB_USERNAME, BLOG_REPO, CHANGELOG_COMMIT_LIMIT, FEATURED_REPOS } from "@/config/github";
+import { CHANGELOG_COMMIT_FALLBACKS, GITHUB_REPO_FALLBACKS } from "@/config/githubFallback";
 
 export interface GitHubRepo {
   name: string;
@@ -124,32 +125,117 @@ export async function getFeaturedRepos(): Promise<GitHubRepo[]> {
     }
   }
 
+  // GitHub API 限流 / 不可用时，用静态快照兜底，保证展示区域不整块消失
+  const fallbackMap = new Map(
+    GITHUB_REPO_FALLBACKS.map((repo) => [
+      (repo.full_name || `${GITHUB_USERNAME}/${repo.name}`).toLowerCase(),
+      repo,
+    ])
+  );
+  for (const item of wanted) {
+    const key = item.fullName.toLowerCase();
+    if (!repoMap.has(key) && fallbackMap.has(key)) {
+      repoMap.set(key, fallbackMap.get(key)!);
+    }
+  }
+
   return wanted
     .map((item) => repoMap.get(item.fullName.toLowerCase()))
     .filter((repo): repo is GitHubRepo => Boolean(repo));
 }
 
 /**
+ * 解析 GitHub 提交 Atom 源（不占用 API 60 次/小时的匿名额度）。
+ * GitHub 的 commits.atom 稳定提供最近提交的 sha / 标题 / 时间 / 链接。
+ */
+function decodeXmlEntities(text: string): string {
+  return text
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)));
+}
+
+async function fetchCommitsFromAtom(limit: number): Promise<GitHubCommit[]> {
+  try {
+    const res = await fetch(
+      `https://github.com/${GITHUB_USERNAME}/${BLOG_REPO}/commits.atom`,
+      {
+        headers: { "User-Agent": "reality-blog", Accept: "application/atom+xml" },
+        signal: AbortSignal.timeout(4_000),
+        next: { revalidate: 1800 },
+      }
+    );
+    if (!res.ok) return [];
+
+    const xml = await res.text();
+    const entries = Array.from(xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)).slice(0, limit);
+    const commits: GitHubCommit[] = [];
+
+    for (const match of entries) {
+      const entry = match[1];
+      const sha = (entry.match(/Grit::Commit\/([0-9a-f]{7,40})/i) ?? [])[1] ?? "";
+      const link = (entry.match(/<link[^>]*rel="alternate"[^>]*href="([^"]+)"/) ?? [])[1] ?? "";
+      const rawTitle = (entry.match(/<title[^>]*>([\s\S]*?)<\/title>/) ?? [])[1] ?? "";
+      const date = (entry.match(/<updated>([^<]+)<\/updated>/) ?? [])[1]?.trim() ?? "";
+      const message = decodeXmlEntities(rawTitle.replace(/<[^>]+>/g, ""))
+        .split("\n")
+        .map((line) => line.trim())
+        .find(Boolean) ?? "";
+
+      if (!sha || !message) continue;
+      commits.push({
+        sha,
+        shortSha: sha.slice(0, 7),
+        message,
+        htmlUrl:
+          link ||
+          `https://github.com/${GITHUB_USERNAME}/${BLOG_REPO}/commit/${sha}`,
+        date,
+      });
+    }
+
+    return commits;
+  } catch {
+    return [];
+  }
+}
+
+/**
  * 拉取博客仓库最近的提交记录，用于首页「更新日志」卡片。
- * 30 分钟缓存一次；接口不可用时返回空数组，卡片自动隐藏。
+ * 优先使用无需 API 额度的 Atom 提交源（避免匿名 API 60 次/小时限流导致卡片消失），
+ * Atom 失败时回退到 GitHub REST API；全部失败时返回空数组，卡片自动隐藏。
  */
 export async function getBlogCommits(
   limit: number = CHANGELOG_COMMIT_LIMIT
 ): Promise<GitHubCommit[]> {
-  const perPage = Math.min(Math.max(limit, 1), 100);
+  const safeLimit = Math.min(Math.max(limit, 1), 100);
 
+  if (safeLimit <= 20) {
+    const atomCommits = await fetchCommitsFromAtom(safeLimit);
+    if (atomCommits.length > 0) return atomCommits;
+  }
+
+  const perPage = safeLimit;
   const items = await githubFetch<CommitItem[]>(
     `/repos/${GITHUB_USERNAME}/${BLOG_REPO}/commits?per_page=${perPage}`,
     1800
   );
 
-  if (!Array.isArray(items)) return [];
+  if (Array.isArray(items) && items.length > 0) {
+    return items.slice(0, safeLimit).map((item) => ({
+      sha: item.sha,
+      shortSha: item.sha.slice(0, 7),
+      message: item.commit.message.split("\n")[0].trim(),
+      htmlUrl: item.html_url,
+      date: item.commit.author?.date ?? "",
+    }));
+  }
 
-  return items.map((item) => ({
-    sha: item.sha,
-    shortSha: item.sha.slice(0, 7),
-    message: item.commit.message.split("\n")[0].trim(),
-    htmlUrl: item.html_url,
-    date: item.commit.author?.date ?? "",
-  }));
+  // Atom 与 REST API 都不可用（断网 / 限流）时回退到静态快照，卡片不消失
+  return CHANGELOG_COMMIT_FALLBACKS.slice(0, safeLimit);
 }

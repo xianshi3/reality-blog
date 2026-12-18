@@ -2192,7 +2192,8 @@ body {
   box-shadow: var(--shadow-lg);
 }
 
-/* 封面：比例由行内 style 决定，高度自然错落 */
+/* 封面：图片按原始比例完整展示（不裁切），高度自然错落；
+   无封面文章才使用固定比例（见行内 aspect-ratio）占位 */
 .article-cover {
   position: relative;
   width: 100%;
@@ -2206,22 +2207,30 @@ body {
   background: var(--surface-2);
   flex-shrink: 0;
 }
+.article-cover.has-image {
+  min-height: 140px;
+}
 .article-cover-inner {
   width: 100%;
   height: 100%;
   border-radius: 0;
   overflow: hidden;
 }
+.article-cover.has-image .article-cover-inner {
+  height: auto;
+  min-height: 140px;
+}
 .article-cover-img {
   display: block;
   width: 100%;
-  height: 100%;
-  object-fit: cover !important;
+  height: auto !important;
+  object-fit: contain !important;
   border-radius: 0;
-  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.5s ease;
 }
+/* 完整显示图片，悬停不再放大裁切，仅保留遮罩/按钮动效 */
 .article-item:hover .article-cover-img {
-  transform: scale(1.045);
+  transform: none;
 }
 .article-cover.is-placeholder {
   background:
@@ -2585,9 +2594,6 @@ body {
     animation: none;
   }
   .article-item:hover {
-    transform: none;
-  }
-  .article-item:hover .article-cover-img {
     transform: none;
   }
 }
