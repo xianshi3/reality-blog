@@ -5,7 +5,6 @@ import { getOptimizedImageSrc, getOptimizedImageSrcSet } from "@/lib/imageUrl";
 
 interface ParallaxSectionProps {
   backgroundImage: string;
-  height?: number;
   children?: React.ReactNode;
 }
 
@@ -32,7 +31,6 @@ const HOVER_TAU = 150;
  */
 export default function ParallaxSection({
   backgroundImage,
-  height = 500,
   children,
 }: ParallaxSectionProps) {
   const [isMobile, setIsMobile] = useState(false);
@@ -264,8 +262,7 @@ export default function ParallaxSection({
       onMouseMove={handleMouseMove}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      className="relative overflow-hidden group w-full"
-      style={{ height: isMobile ? 280 : height }}
+      className="relative overflow-hidden group w-full aspect-[16/5] max-md:aspect-auto max-md:h-[280px]"
     >
       {/* 背景图：滚动/鼠标视差通过 ref 直接更新 transform（不加 CSS transition，避免追赶造成的滞后感） */}
       <div ref={bgRef} className="absolute inset-0 will-change-transform">

@@ -38,7 +38,7 @@ export default function Header({
           所以这里用 pt-16 / sm:pt-20 给大图留出与导航栏之间的一点距离，
           避免大图紧贴顶部被导航栏遮挡。 */}
       <div className="hero-shell w-full overflow-hidden animate-fadeInDown">
-        <ParallaxSection backgroundImage={parallaxImage} height={450}>
+        <ParallaxSection backgroundImage={parallaxImage}>
           {parallaxTitle && (
             <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold mb-4 tracking-tight drop-shadow-lg">
               {parallaxTitle}

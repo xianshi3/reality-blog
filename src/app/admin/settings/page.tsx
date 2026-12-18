@@ -296,7 +296,10 @@ export default function SettingsPage() {
         <div className="admin-form-group">
           <label className="admin-form-label">背景图</label>
           <div className="admin-upload-area">
-            <div className="admin-upload-preview">
+            <div
+              className="admin-upload-preview"
+              style={{ width: "12rem", height: "3.75rem" }}
+            >
               {profile.parallax_image_url ? (
                 <img src={profile.parallax_image_url} alt="背景图预览" />
               ) : (
@@ -324,6 +327,9 @@ export default function SettingsPage() {
             </button>
             {renderProgress("parallax_image_url")}
           </div>
+          <p className="admin-form-hint" style={{ marginTop: "0.5rem" }}>
+            裁剪比例为 16:5，与首页桌面端展示区域一致；手机端会按屏幕高度居中裁切。
+          </p>
         </div>
         <div className="admin-form-group">
           <label className="admin-form-label" htmlFor="parallax-title">标题（留空隐藏）</label>
@@ -800,7 +806,7 @@ export default function SettingsPage() {
               ? 1
               : cropField === "og_image"
                 ? 1200 / 630
-                : 21 / 9
+                : 16 / 5
           }
           onCrop={handleCropConfirm}
           onCancel={handleCropCancel}
