@@ -26,62 +26,23 @@ const TYPE_LABELS: Record<string, string> = {
   merge: "合并",
 };
 
-/** 低饱和圆点 + 文字配色，避免厚重色块徽标 */
-const TYPE_TONES: Record<string, { dot: string; text: string }> = {
-  feat: {
-    dot: "bg-[#7f9484]",
-    text: "text-[#5f7464] dark:text-[#a7b8aa]",
-  },
-  fix: {
-    dot: "bg-[#b89a72]",
-    text: "text-[#8a6d46] dark:text-[#c9b28f]",
-  },
-  docs: {
-    dot: "bg-[#7f95ad]",
-    text: "text-[#566a80] dark:text-[#b4c2d1]",
-  },
-  perf: {
-    dot: "bg-[#9287a6]",
-    text: "text-[#6a5f80] dark:text-[#bdb4cd]",
-  },
-  refactor: {
-    dot: "bg-[#7f9e98]",
-    text: "text-[#55706c] dark:text-[#aec3be]",
-  },
-  style: {
-    dot: "bg-[#a98a96]",
-    text: "text-[#7d5e6b] dark:text-[#c7b3bc]",
-  },
-  test: {
-    dot: "bg-[#7f9ea8]",
-    text: "text-[#53707a] dark:text-[#b2c7ce]",
-  },
-  build: {
-    dot: "bg-[#a9936b]",
-    text: "text-[#7f6a45] dark:text-[#cbbb97]",
-  },
-  ci: {
-    dot: "bg-[#8f9c7b]",
-    text: "text-[#66734f] dark:text-[#bcc5a7]",
-  },
-  revert: {
-    dot: "bg-[#b08080]",
-    text: "text-[#8a5f5f] dark:text-[#cbb0b0]",
-  },
-  chore: {
-    dot: "bg-gray-400 dark:bg-gray-500",
-    text: "text-gray-500 dark:text-gray-400",
-  },
-  merge: {
-    dot: "bg-gray-400 dark:bg-gray-500",
-    text: "text-gray-500 dark:text-gray-400",
-  },
+/** 低饱和文字配色（不再使用色块徽标和时间轴圆点） */
+const TYPE_COLORS: Record<string, string> = {
+  feat: "text-[#5f7464] dark:text-[#a7b8aa]",
+  fix: "text-[#8a6d46] dark:text-[#c9b28f]",
+  docs: "text-[#566a80] dark:text-[#b4c2d1]",
+  perf: "text-[#6a5f80] dark:text-[#bdb4cd]",
+  refactor: "text-[#55706c] dark:text-[#aec3be]",
+  style: "text-[#7d5e6b] dark:text-[#c7b3bc]",
+  test: "text-[#53707a] dark:text-[#b2c7ce]",
+  build: "text-[#7f6a45] dark:text-[#cbbb97]",
+  ci: "text-[#66734f] dark:text-[#bcc5a7]",
+  revert: "text-[#8a5f5f] dark:text-[#cbb0b0]",
+  chore: "text-gray-500 dark:text-gray-400",
+  merge: "text-gray-500 dark:text-gray-400",
 };
 
-const DEFAULT_TONE = {
-  dot: "bg-gray-300 dark:bg-gray-600",
-  text: "text-gray-400 dark:text-gray-500",
-};
+const NEUTRAL_COLOR = "text-gray-400 dark:text-gray-500";
 
 /** Conventional Commits：支持 `feat(scope)!: xxx` 形式 */
 const TYPE_PATTERN =
@@ -143,13 +104,14 @@ function parseMessage(message: string): ParsedMessage {
   return { type: cnType?.type ?? null, scope: null, text: raw };
 }
 
-function getTypeLabel(type: string): string {
+function getTypeLabel(type: string | null): string {
+  if (!type) return "更新";
   return TYPE_LABELS[type] ?? type;
 }
 
-function getTypeTone(type: string | null): { dot: string; text: string } {
-  if (!type) return DEFAULT_TONE;
-  return TYPE_TONES[type] ?? DEFAULT_TONE;
+function getTypeColor(type: string | null): string {
+  if (!type) return NEUTRAL_COLOR;
+  return TYPE_COLORS[type] ?? NEUTRAL_COLOR;
 }
 
 interface BlogChangelogCardProps {
@@ -191,12 +153,8 @@ export default function BlogChangelogCard({ entries }: BlogChangelogCardProps) {
                 {entries.length}
               </span>
             </span>
-            <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-gray-400 dark:text-gray-500">
-              <span
-                aria-hidden
-                className="inline-block h-1.5 w-1.5 rounded-full bg-[#7f9484]"
-              />
-              {latestLabel ? `${latestLabel}有更新` : "记录每一次迭代"}
+            <span className="mt-0.5 block truncate text-[11px] text-gray-400 dark:text-gray-500">
+              {latestLabel ? `最近更新 · ${latestLabel}` : "记录每一次迭代"}
             </span>
           </span>
         </span>
@@ -220,53 +178,33 @@ export default function BlogChangelogCard({ entries }: BlogChangelogCardProps) {
         }`}
       >
         <div className="overflow-hidden">
-          <ol className="relative pb-1.5 pl-7 pr-4">
-            {/* 柔和的时间轴：低对比渐变，首项后逐渐淡出 */}
-            <span
-              aria-hidden
-              className="absolute bottom-5 left-[15px] top-3 w-px bg-gradient-to-b from-[#566b82]/25 via-gray-200/80 to-transparent dark:from-[#a9bccc]/25 dark:via-white/10 dark:to-transparent"
-            />
-
+          <ol className="px-4 pb-1.5">
             {entries.map((entry, index) => {
               const { type, scope, text } = parseMessage(entry.message);
-              const tone = getTypeTone(type);
               const isLatest = index === 0;
 
               return (
-                <li key={entry.sha} className="relative pb-3.5 last:pb-1">
-                  {/* 小圆点：弱化、不抢正文视觉 */}
-                  <span
-                    aria-hidden
-                    className={`absolute left-[-16px] top-[9px] z-10 h-1.5 w-1.5 rounded-full ${
-                      isLatest
-                        ? "bg-[#5f778f] dark:bg-[#a9bccc]"
-                        : "bg-gray-300 dark:bg-gray-600"
-                    }`}
-                  />
-
+                <li
+                  key={entry.sha}
+                  className="border-b border-gray-100/80 last:border-b-0 dark:border-white/[0.055]"
+                >
                   <a
                     href={entry.htmlUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     title={`${text} · ${entry.shortSha}`}
-                    className={`group -mx-1.5 block rounded-xl px-1.5 py-1 transition-colors duration-200 hover:bg-gray-50/80 dark:hover:bg-white/[0.03] ${
+                    className={`group -mx-2 block rounded-xl px-2 py-2.5 transition-colors duration-200 ${
                       isLatest
-                        ? "bg-[#566b82]/[0.035] dark:bg-white/[0.03]"
-                        : ""
+                        ? "bg-[#566b82]/[0.05] dark:bg-white/[0.04]"
+                        : "hover:bg-gray-50/80 dark:hover:bg-white/[0.03]"
                     }`}
                   >
                     <div className="flex items-center gap-1.5 text-[10.5px] leading-none">
-                      {type && (
-                        <span
-                          className={`inline-flex shrink-0 items-center gap-1 font-medium ${tone.text}`}
-                        >
-                          <span
-                            aria-hidden
-                            className={`h-1 w-1 rounded-full ${tone.dot}`}
-                          />
-                          {getTypeLabel(type)}
-                        </span>
-                      )}
+                      <span
+                        className={`shrink-0 font-medium ${getTypeColor(type)}`}
+                      >
+                        {getTypeLabel(type)}
+                      </span>
                       {scope && (
                         <span
                           className="max-w-[54px] shrink-0 truncate font-mono text-[10px] text-gray-400/90 dark:text-gray-500"
@@ -275,8 +213,12 @@ export default function BlogChangelogCard({ entries }: BlogChangelogCardProps) {
                           @{scope}
                         </span>
                       )}
-                      <span className="ml-auto shrink-0 text-gray-400/90 dark:text-gray-500">
+                      <span className="ml-auto flex shrink-0 items-center gap-1 text-gray-400/90 dark:text-gray-500">
                         {entry.dateLabel}
+                        <FaArrowUpRightFromSquare
+                          aria-hidden
+                          className="h-2.5 w-2.5 -translate-x-0.5 opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100"
+                        />
                       </span>
                     </div>
 
@@ -295,7 +237,7 @@ export default function BlogChangelogCard({ entries }: BlogChangelogCardProps) {
             })}
           </ol>
 
-          <div className="px-4 pb-4 pt-2">
+          <div className="px-4 pb-4 pt-1.5">
             <a
               href={commitsUrl}
               target="_blank"
