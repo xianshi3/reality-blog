@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getProfile } from "@/lib/getProfile";
-import { createServerSupabase } from "@/lib/supabaseServer";
+import { createPublicServerSupabase } from "@/lib/supabaseServer";
 import { parseTags } from "@/lib/parseTags";
 import type { ChatArticle } from "@/types/message";
 import FullscreenChat from "./ChatClient";
@@ -8,6 +8,9 @@ import FullscreenChat from "./ChatClient";
 export const metadata = {
   title: "Reality AI",
 };
+
+// 预取的文章列表使用 ISR，避免每次进入 AI 聊天页都查询数据库
+export const revalidate = 300;
 
 /**
  * 全屏 AI 聊天页（独立于前台导航栏）
@@ -22,7 +25,7 @@ export default async function FullscreenChatPage() {
 
   let initialArticles: ChatArticle[] = [];
   try {
-    const supabase = await createServerSupabase();
+    const supabase = createPublicServerSupabase();
     const { data } = await supabase
       .from("articles")
       .select("id,title,summary,category,date,tags")

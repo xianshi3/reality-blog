@@ -15,6 +15,28 @@ const fetchWithTimeout: typeof fetch = (input, init) => {
   return fetch(input, { ...init, signal });
 };
 
+/**
+ * 公共只读 Supabase 客户端：不读取 cookies，供静态生成 / ISR 的公开页面使用。
+ * 读取 cookies() 会让整个路由退化为动态渲染，导致每次访问都回源查询数据库。
+ * 仍然使用 anon key，遵守 RLS；仅用于公开可读数据。
+ */
+export function createPublicServerSupabase() {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!supabaseUrl || !supabaseKey) {
+    throw new Error('Missing Supabase environment variables');
+  }
+
+  return createClient(supabaseUrl, supabaseKey, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+    global: { fetch: fetchWithTimeout },
+  });
+}
+
 export async function createServerSupabase() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
