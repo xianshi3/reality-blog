@@ -636,8 +636,11 @@
 
 /* ===== 欢迎页 ===== */
 .welcome {
-  margin-top: clamp(1rem, 7vh, 4.25rem);
+  width: 100%;
   max-width: 640px;
+  /* 水平居中：与下方输入框对齐，避免欢迎文案整体偏左 */
+  margin: clamp(1rem, 7vh, 4.25rem) auto 0;
+  text-align: center;
 }
 
 .eyebrow {
@@ -660,7 +663,7 @@
 }
 
 .welcomeDesc {
-  margin: 0.65rem 0 0;
+  margin: 0.65rem auto 0;
   max-width: 540px;
   font-size: 0.88rem;
   line-height: 1.8;
@@ -686,6 +689,7 @@
 .welcomeArticleList {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 0.3rem 0.75rem;
   margin-top: 0.3rem;
 }
