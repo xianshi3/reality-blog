@@ -24,7 +24,8 @@ const nextConfig = {
       : [],
     // 上传文件名带时间戳/UUID，不会原地替换，可放心长期缓存优化结果
     minimumCacheTTL: 60 * 60 * 24 * 31,
-    formats: ["image/webp"],
+    // 优先输出 AVIF（体积更小），不支持时自动回退 WebP
+    formats: ["image/avif", "image/webp"],
   },
   /**
    * 裸域名永久重定向（308）到 www 主域名。

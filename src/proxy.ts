@@ -8,6 +8,26 @@ export async function proxy(req: NextRequest) {
 
   // 仅在访问后台/登录页时才做鉴权，避免对公开页面发起不必要的网络请求
   const pathname = req.nextUrl.pathname;
+
+  // 兼容旧分页链接 /?page=2 → /page/2，让首页保持纯静态路由
+  if (pathname === '/') {
+    const pageParam = req.nextUrl.searchParams.get('page');
+    if (pageParam && /^[1-9]\d*$/.test(pageParam) && pageParam !== '1') {
+      const target = req.nextUrl.clone();
+      target.pathname = `/page/${pageParam}`;
+      target.searchParams.delete('page');
+      return NextResponse.redirect(target, 308);
+    }
+  }
+
+  // /page/1 与首页内容重复，直接 308 到首页
+  if (pathname === '/page/1') {
+    const target = req.nextUrl.clone();
+    target.pathname = '/';
+    target.search = '';
+    return NextResponse.redirect(target, 308);
+  }
+
   const needsAuth = pathname.startsWith('/admin') || pathname === '/login';
   if (!needsAuth) return res;
 

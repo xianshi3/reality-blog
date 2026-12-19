@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabaseAdmin, requireUser } from '@/lib/supabaseServer';
 import { removeArticleFromIndex, syncArticleToIndex, type ArticleForIndex } from '@/lib/rag';
+import { revalidateArticlePages } from '@/lib/revalidateContent';
 
 export async function POST(req: Request) {
   const user = await requireUser();
@@ -24,6 +25,9 @@ export async function POST(req: Request) {
     } catch (syncError) {
       console.warn('Sync article index failed:', syncError);
     }
+
+    // 立即刷新首页、分类页、文章页、sitemap 等静态缓存
+    revalidateArticlePages(String(data.id));
 
     return NextResponse.json(data);
   } catch (error: any) {
@@ -82,6 +86,9 @@ export async function PUT(req: Request) {
       console.warn('Sync article index failed:', syncError);
     }
 
+    // 立即刷新首页、分类页、文章页、sitemap 等静态缓存
+    revalidateArticlePages(String(id));
+
     return NextResponse.json(data);
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
@@ -108,6 +115,9 @@ export async function DELETE(req: Request) {
     } catch (cleanupError) {
       console.warn('Remove article index failed:', cleanupError);
     }
+
+    // 立即刷新首页、分类页、文章页、sitemap 等静态缓存
+    revalidateArticlePages(String(id));
 
     return NextResponse.json({ success: true });
   } catch (error: any) {

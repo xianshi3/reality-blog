@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabase, createServerSupabaseAdmin, requireUser } from '@/lib/supabaseServer';
+import { revalidateSitePages } from '@/lib/revalidateContent';
 import {
   DEFAULT_PROFILE,
   PROFILE_WRITABLE_FIELDS,
@@ -82,6 +83,9 @@ export async function PUT(req: Request) {
       }
       throw error;
     }
+
+    // 站点标题、头像、功能开关等设置变化后，刷新整站静态页面
+    revalidateSitePages();
 
     return NextResponse.json(mergeProfile(data as Partial<Profile>));
   } catch (error: any) {

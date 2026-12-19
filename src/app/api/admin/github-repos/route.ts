@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/supabaseServer";
+import { revalidateHomePages } from "@/lib/revalidateContent";
 import { FEATURED_REPOS, GITHUB_USERNAME } from "@/config/github";
 import { listAvailableRepos, type GitHubRepo } from "@/lib/github";
 import {
@@ -123,7 +123,7 @@ export async function PUT(req: Request) {
 
   try {
     const saved = await saveConfiguredFeaturedRepos(normalized);
-    revalidatePath("/", "page");
+    revalidateHomePages();
     return NextResponse.json({ selected: saved });
   } catch (err: unknown) {
     return NextResponse.json(
